@@ -1,0 +1,9 @@
+# Private build docs stay out of the public repo
+IDEA.md
+__pycache__/
+.env
+.env.*
+!.env.example
+CLAUDE.md
+AGENTS.md
+.claude/
