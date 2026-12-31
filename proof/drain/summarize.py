@@ -62,6 +62,13 @@ def round_summary(d):
             t = (int(end) - trigger) / 1000
             if safe[name] is None or t < safe[name]:
                 safe[name], how[name] = t, "hibernated"
+    # run.sh stops the poller as soon as its own check sees every machine safe, so the last machine to finish
+    # can be missing from the snapshots. That check is the ground truth: use its time as an upper bound.
+    all_safe_t = next((e["t"] for e in events if e["event"] == "all-safe"), None)
+    if all_safe_t is not None:
+        for name in safe:
+            if safe[name] is None:
+                safe[name], how[name] = (all_safe_t - trigger) / 1000, "safe by the all-safe check (upper bound)"
     wakes = [(name, (int(end) - int(start)) / 1000, result) for verb, name, start, end, result in acts if verb == "wake"]
     counts = {t: sum(1 for v in safe.values() if v is not None and v <= t) for t in DEADLINES}
     done = [v for v in safe.values() if v is not None]
