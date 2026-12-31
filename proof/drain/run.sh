@@ -94,15 +94,20 @@ for i in range(0, len(b), 4096):
 time.sleep(10 ** 9)
 PY
 )
-# counter: fills 256 MiB with random bytes once, then prints a line each second: a tag drawn at its start, a count
-# that grows only while it runs, the hash of the 256 MiB taken at the start and, every tenth line, the hash taken
-# now. A machine that wakes with its memory has the same tag, a count that goes on, and the same hash. A machine
-# that started again from its disk has a new tag and counts from 1. The busy one also rewrites 384 MiB more without
-# pause, so its memory changes while it moves.
+# counter: fills 192 MiB with random bytes once, then each second prints a line and writes it to /tmp/counter: a
+# tag drawn at its start, a count that grows only while it runs, the hash of the 192 MiB taken at the start and,
+# every tenth line, the hash taken now. A machine that wakes with its memory has the same tag, a count that goes
+# on, and the same hash. A machine that started again from its disk has a new tag and counts from 1. The busy one
+# also rewrites 384 MiB more without pause, so its memory changes while it moves. The 192 MiB is filled 1 MiB at a
+# time: bytearray(os.urandom(n)) holds n twice for a moment (480 MiB at its peak for 256 MiB), more than a 512M
+# machine has. In run 52964502901 no counter line could be read from any machine.
 COUNTER=$(cat <<'PY'
 import hashlib, os, time
 BUSY = @BUSY@
-keep = bytearray(os.urandom(256 << 20))
+SIZE = 192 << 20
+keep = bytearray(SIZE)
+for i in range(0, SIZE, 1 << 20):
+    keep[i:i + (1 << 20)] = os.urandom(1 << 20)
 first = hashlib.sha256(keep).hexdigest()[:16]
 tag = os.urandom(4).hex()
 spin = bytearray(384 << 20) if BUSY else None
@@ -110,7 +115,14 @@ n, k = 0, 0
 while True:
     n += 1
     now = hashlib.sha256(keep).hexdigest()[:16] if n % 10 == 0 else "-"
-    print(tag, n, first, now, flush=True)
+    line = f"{tag} {n} {first} {now}"
+    print(line, flush=True)
+    try:
+        with open("/tmp/counter.new", "w") as f:
+            f.write(line + "\n")
+        os.replace("/tmp/counter.new", "/tmp/counter")
+    except OSError:
+        pass
     end = time.monotonic() + 1
     while BUSY and time.monotonic() < end:
         k = (k + 1) & 255
@@ -263,8 +275,41 @@ wait_health() {  # NODE WANT SECONDS
   local i; for i in $(seq "$3"); do [ "$(health "$1")" = "$2" ] && return; sleep 1; done
   return 1
 }
-# log_lines NAME LINES: the last LINES lines the machine's command wrote, one per line, as NAME<tab>line
-log_lines() { vx machine logs "$(id_of "$1")" --tail "$2" 2>&1 | sed "s/^/$1\t/" || true; }
+# The cluster can go on calling a powered-off worker alive for a while (still alive 26 s after the power-off in
+# run 52964502901), so a later "alive" only means the worker came back once the cluster has seen it gone.
+wait_not_alive() {  # NODE SECONDS
+  local i; for i in $(seq "$2"); do [ "$(health "$1")" != alive ] && return; sleep 1; done
+  return 1
+}
+# wait_ssh SECONDS: until worker-0's system answers ssh, a sign of its boot that does not go through the cluster
+wait_ssh() {
+  local i; for i in $(seq "$1"); do
+    ssh -o ConnectTimeout=2 -o BatchMode=yes "ubuntu@$W0_IP" true >/dev/null 2>&1 && return; sleep 1
+  done
+  return 1
+}
+nonblank() { awk 'NF {n++} END {print n + 0}'; }
+# counter_lines NAME LINES: the counter's last LINES lines from the machine's log, then its /tmp/counter read with
+# exec, each as NAME<tab>line, and after each a NAME<tab># line with that read's exit code and line count. Run
+# 52964502901 got nothing at all from the log, so each read leaves a trace either way.
+counter_lines() {
+  local id out rc
+  id=$(id_of "$1")
+  rc=0; out=$(timeout 20 vx machine logs "$id" --tail "$2" 2>&1) || rc=$?
+  [ -z "$out" ] || printf '%s\n' "$out" | sed "s/^/$1\t/"
+  printf '%s\t# logs: exit %s, %s lines\n' "$1" "$rc" "$(nonblank <<< "$out")"
+  rc=0; out=$(timeout 20 vx machine exec "$id" -- cat /tmp/counter 2>&1) || rc=$?
+  [ -z "$out" ] || printf '%s\n' "$out" | sed "s/^/$1\t/"
+  printf '%s\t# exec: exit %s, %s lines\n' "$1" "$rc" "$(nonblank <<< "$out")"
+}
+# power_on_w0_after_off: power worker-0 on once the cluster has seen it gone, and wait for ssh, then for alive
+power_on_w0_after_off() {
+  if wait_not_alive "$W0" 180; then event "worker-0-seen-$(health "$W0")"; else event worker-0-still-alive-after-180s; fi
+  event power-on
+  power_on_w0
+  if wait_ssh 300; then event worker-0-ssh; else event worker-0-no-ssh-after-300s; fi
+  if wait_health "$W0" alive 300; then event worker-0-alive; else event worker-0-not-alive-after-300s; fi
+}
 
 clean_one() {
   vx machine stop "$1" --force --wait >/dev/null 2>&1 || true
@@ -274,7 +319,13 @@ cleanup_round() {
   local id n pids=()
   stop_poll
   unshape
-  w0_on || { say "  worker-0 is off: powering it on"; power_on_w0; wait_health "$W0" alive 300 || say "  worker-0 not alive"; }
+  if ! w0_on; then
+    say "  worker-0 is off: powering it on"
+    wait_not_alive "$W0" 180 || true
+    power_on_w0
+    wait_ssh 300 || say "  worker-0 has no ssh"
+    wait_health "$W0" alive 300 || say "  worker-0 not alive"
+  fi
   for n in "$W0" "$W1"; do [ "$(membership "$n")" = serving ] || vx node undrain "$n" >/dev/null 2>&1 || true; done
   for id in $(cut -f2 "$DIR/machines.tsv" 2>/dev/null) "${FILLERS[@]}"; do clean_one "$id" & pids+=($!); done
   [ ${#pids[@]} -eq 0 ] || wait "${pids[@]}" || true
@@ -346,7 +397,7 @@ IDLE_OFF=(idle-a idle-b idle-c idle-d)
 round_off-wake() {
   start_load LOAD_OFF || return 1
   local n
-  for n in $(names); do log_lines "$n" 1; done > "$DIR/before.tsv"
+  for n in $(names); do counter_lines "$n" 1; done > "$DIR/before.tsv"
   start_poll; local t0; t0=$(now); event trigger
   # Hibernate the idle machines first, so the drain has only the busy ones to move.
   act_all hibernate "${IDLE_OFF[@]}"
@@ -363,14 +414,12 @@ round_off-wake() {
   event woken
   vx machine list --json | jq -r --argjson ids "$(ids_json)" \
     '.machines[] | select(.id as $i | $ids | index($i)) | [.name, (.phase // ""), (.on // "")] | @tsv' > "$DIR/after-wake.tsv"
-  for n in $(names); do log_lines "$n" 1; done > "$DIR/woke.tsv"
+  for n in $(names); do counter_lines "$n" 1; done > "$DIR/woke.tsv"
   # 15 s of new lines, so each machine writes at least one hash taken after the wake
   sleep 15
-  for n in $(names); do log_lines "$n" 20; done > "$DIR/after.tsv"
+  for n in $(names); do counter_lines "$n" 20; done > "$DIR/after.tsv"
   event "worker-0-health-$(health "$W0")"
-  event power-on
-  power_on_w0
-  if wait_health "$W0" alive 300; then event worker-0-alive; else event worker-0-not-alive-after-300s; fi
+  power_on_w0_after_off
   vx node undrain "$W0" >/dev/null
   wait_membership "$W0" serving
   event "worker-0-$(membership "$W0")"

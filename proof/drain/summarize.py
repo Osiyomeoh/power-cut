@@ -87,13 +87,29 @@ def round_summary(d):
 
 
 def counter_lines(path):
-    """NAME<tab>line files written by run.sh's log_lines: {name: [(tag, count, first hash, hash now)]}"""
+    """NAME<tab>line files written by run.sh's counter_lines: {name: [(tag, count, first hash, hash now)]}"""
     out = {}
     for line in lines(path):
         name, _, text = line.partition("\t")
         m = COUNTER.search(text)
         if m:
             out.setdefault(name, []).append((m[1], int(m[2]), m[3], m[4]))
+    return out
+
+
+# run.sh's trace after each read: "# logs: exit 0, 1 lines" or "# exec: exit 0, 1 lines"
+READ = re.compile(r"^# (logs|exec): exit (\d+), (\d+) lines$")
+
+
+def reads(paths):
+    """How the reads went, by way: {"logs": [reads, reads that gave a counter line... ], ...}, from the traces."""
+    out = {"logs": [0, 0], "exec": [0, 0]}
+    for path in paths:
+        for line in lines(path):
+            m = READ.match(line.partition("\t")[2].strip())
+            if m:
+                out[m[1]][0] += 1
+                out[m[1]][1] += int(m[2]) == 0 and int(m[3]) > 0
     return out
 
 
@@ -141,15 +157,38 @@ def off_wake(d, r):
         phase, on = where.get(name, ["", ""])[:2]
         rows.append({"machine": name, "how": next((m[3] for m in r["machines"] if m[0] == name), ""),
                      "phase_after": phase, "on_after": on, "wake_s": wake, "count": (n0, n1), "memory": verdict})
-    off, on_at, alive = at("worker-0-off"), at("power-on"), at("worker-0-alive")
+    off, on_at, alive, ssh = at("worker-0-off"), at("power-on"), at("worker-0-alive"), at("worker-0-ssh")
+    seen = at("worker-0-seen-")
+    since = (lambda a, b: round(a - b, 1) if a is not None and b is not None else None)
     return {
         "rows": rows,
         "all_off_w0": ev.get("all-safe"),
         "w0_off": off,
         "woken": ev.get("woken"),
-        "w0_back": round(alive - on_at, 1) if alive is not None and on_at is not None else None,
+        # how long the cluster went on calling worker-0 alive after it was off
+        "w0_seen_gone": since(seen, off),
+        "w0_ssh": since(ssh, on_at),
+        # "alive" is a new reading only if the cluster had seen worker-0 gone before the power-on
+        "w0_back": since(alive, on_at) if seen is not None else None,
         "health_while_off": next((e[len("worker-0-health-"):] for _, e in r["events"] if e.startswith("worker-0-health-")), ""),
+        "reads": reads(d / f for f in ("before.tsv", "woke.tsv", "after.tsv")),
     }
+
+
+# A machine whose counter could not be read before the trigger shows nothing about its memory either way
+UNCHECKED = "no line before"
+
+
+def round_verdict(o):
+    """pass, fail, or not decided (the harness could not read a counter before the trigger)"""
+    idle = [x for x in o["rows"] if x["machine"].startswith("idle")]
+    placed = (o["w0_off"] is not None and all(x["wake_s"] is not None for x in idle)
+              and all(x["phase_after"] == "running" and x["on_after"] == "worker-1" for x in idle))
+    if not placed:
+        return "fail"
+    if any(x["memory"] == UNCHECKED for x in o["rows"]):
+        return "not decided"
+    return "pass" if all(x["memory"] == "kept" for x in o["rows"]) else "fail"
 
 
 def print_off_wake(rounds):
@@ -158,24 +197,34 @@ def print_off_wake(rounds):
         return
     print("\n## Quiet servers off: kill test 1 (off-wake)\n")
     print("Worker-0 is emptied (idle machines hibernated, busy ones drained to worker-1), powered off, and the idle")
-    print("machines are woken while it is off. Memory kept = same tag, the count goes on, same hash of 256 MiB.\n")
-    print("| Round | All off worker-0 at (s) | Worker-0 off at (s) | Idle woke on | Wake each (s) | Memory kept | Worker-0 back alive after power-on (s) |")
-    print("|---|---|---|---|---|---|---|")
-    passed = True
+    print("machines are woken while it is off. Memory kept = same tag, the count goes on, same hash of 192 MiB.\n")
+    print("| Round | All off worker-0 at (s) | Worker-0 off at (s) | Idle woke on | Wake each (s) | Memory kept | "
+          "Cluster saw worker-0 gone after (s) | Worker-0 ssh after power-on (s) | Worker-0 alive after power-on (s) | Round |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
+    verdicts = []
     for r in ow:
         o = r["off_wake"]
         idle = [x for x in o["rows"] if x["machine"].startswith("idle")]
         ons = sorted({x["on_after"] or "?" for x in idle})
         wakes = [x["wake_s"] for x in idle if x["wake_s"] is not None]
         kept = sum(1 for x in o["rows"] if x["memory"] == "kept")
-        ok = (o["w0_off"] is not None and len(wakes) == len(idle) and ons == ["worker-1"]
-              and all(x["phase_after"] == "running" for x in idle) and kept == len(o["rows"]))
-        passed = passed and ok
-        print(f"| {r['round']} | {o['all_off_w0']} | {o['w0_off']} | {', '.join(ons)} | "
-              f"{spread(wakes)} | {kept} of {len(o['rows'])} | {o['w0_back']} |")
-    print("\n**Rule (GATES.md, set before the run):** pass if, in every round, every idle machine wakes on worker-1")
-    print("while worker-0 is off, and all six keep their memory. Fail if a machine needs worker-0 to wake.")
-    print(f"\n**Result: {'PASS' if passed else 'FAIL'}** over {len(ow)} round(s).")
+        verdicts.append(round_verdict(o))
+        dash = (lambda v: "–" if v is None else v)
+        print(f"| {r['round']} | {o['all_off_w0']} | {o['w0_off']} | {', '.join(ons)} | {spread(wakes)} | "
+              f"{kept} of {len(o['rows'])} | {dash(o['w0_seen_gone'])} | {dash(o['w0_ssh'])} | {dash(o['w0_back'])} | "
+              f"{verdicts[-1]} |")
+    print("\n**Rule (GATES.md, set before the run):** pass if, in each of 3 rounds, every idle machine wakes on worker-1")
+    print("while worker-0 is off, and all six keep their memory. Fail if a machine needs worker-0 to wake, or wakes")
+    print("without its memory. A round where a counter could not be read before the trigger shows nothing about")
+    print("memory, so it is not decided, and a pass needs 3 decided rounds.")
+    checked = sum(1 for v in verdicts if v == "pass")
+    if "fail" in verdicts:
+        result = "FAIL"
+    elif checked >= 3 and all(v == "pass" for v in verdicts):
+        result = "PASS"
+    else:
+        result = f"NOT DECIDED ({checked} of 3 rounds passed with their memory checked)"
+    print(f"\n**Result: {result}** over {len(ow)} round(s).")
     for r in ow:
         print(f"\n### {r['round']}: each machine\n")
         print("| Machine | Left worker-0 | After the wake | Wake (s) | Count before → after | Memory |")
@@ -186,6 +235,9 @@ def print_off_wake(rounds):
             print(f"| {x['machine']} | {x['how']} | {x['phase_after']} on {x['on_after'] or '?'} | "
                   f"{wake} | {n0} → {n1} | {x['memory']} |")
         print(f"\nWorker-0 health while off, at the memory check: {r['off_wake']['health_while_off'] or 'unknown'}")
+        rd = r["off_wake"]["reads"]
+        print(f"\nCounter reads that gave a line: by the log {rd['logs'][1]} of {rd['logs'][0]}, "
+              f"by exec of /tmp/counter {rd['exec'][1]} of {rd['exec'][0]}")
 
 
 def spread(values):
