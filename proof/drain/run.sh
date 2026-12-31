@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Kill test for power-cut evacuation. Each round starts the same six machines on worker-0, lets them run for
-# WARM seconds, then makes them safe one way and records when each one became safe:
+# Kill tests on a two-worker cluster: the power-cut evacuation rounds, and off-wake for "quiet servers off".
+# Each round starts six machines on worker-0, lets them run for WARM seconds, then makes them safe one way and
+# records when each one became safe:
 #
 #   drain       vx node drain worker-0 while worker-1 is empty                     (docs: setup/workers)
 #   hib-par     vx machine hibernate on all six at once, then wake all six        (docs: build/hibernate)
@@ -8,10 +9,13 @@
 #   uplink-par  worker-0's link to the pool held to RATE, as with an off-site pool, or with both workers on one
 #               power feed so there is nowhere to move to: hibernate all six at once
 #   uplink-seq  the same link: hibernate one at a time, smallest first
+#   off-wake    kill test 1 for "quiet servers off": empty worker-0 (hibernate its four idle machines, drain its two
+#               busy ones to worker-1), power worker-0 off, wake the four while it is off, check that each woke with
+#               the memory it had, then power worker-0 back on and time its return
 #
 # A machine is safe once it runs on another worker (moved), or is hibernated: hibernate's docs say the worker
-# stops the machine's process "once the memory is in the pool". Nothing here cuts power. The deadlines are
-# applied afterwards to the recorded times, by summarize.py.
+# stops the machine's process "once the memory is in the pool". Only off-wake turns anything off: worker-0, with a
+# clean shutdown once it is empty. The deadlines are applied afterwards to the recorded times, by summarize.py.
 set -euo pipefail
 
 OUT=${OUT:-$HOME/drain-test}
@@ -90,9 +94,44 @@ for i in range(0, len(b), 4096):
 time.sleep(10 ** 9)
 PY
 )
-# name:memory:program. SEQ is smallest first, by memory the machine has written.
+# counter: fills 256 MiB with random bytes once, then prints a line each second: a tag drawn at its start, a count
+# that grows only while it runs, the hash of the 256 MiB taken at the start and, every tenth line, the hash taken
+# now. A machine that wakes with its memory has the same tag, a count that goes on, and the same hash. A machine
+# that started again from its disk has a new tag and counts from 1. The busy one also rewrites 384 MiB more without
+# pause, so its memory changes while it moves.
+COUNTER=$(cat <<'PY'
+import hashlib, os, time
+BUSY = @BUSY@
+keep = bytearray(os.urandom(256 << 20))
+first = hashlib.sha256(keep).hexdigest()[:16]
+tag = os.urandom(4).hex()
+spin = bytearray(384 << 20) if BUSY else None
+n, k = 0, 0
+while True:
+    n += 1
+    now = hashlib.sha256(keep).hexdigest()[:16] if n % 10 == 0 else "-"
+    print(tag, n, first, now, flush=True)
+    end = time.monotonic() + 1
+    while BUSY and time.monotonic() < end:
+        k = (k + 1) & 255
+        for i in range(0, len(spin), 4096):
+            spin[i] = k
+    time.sleep(max(0.0, end - time.monotonic()))
+PY
+)
+# shellcheck disable=SC2034
+COUNTER_IDLE=${COUNTER/@BUSY@/False}
+# shellcheck disable=SC2034
+COUNTER_BUSY=${COUNTER/@BUSY@/True}
+
+# name:memory:program. SEQ is smallest first, by memory the machine has written. start_load reads the loads by name.
+# shellcheck disable=SC2034
 LOAD=(hot:1G:HOT warm:1G:WARMDB writer:512M:WRITER idle-a:512M:IDLE idle-b:512M:IDLE idle-c:512M:IDLE)
 SEQ=(writer idle-a idle-b idle-c warm hot)
+# off-wake's load: two busy machines that move live, four idle ones that hibernate
+# shellcheck disable=SC2034
+LOAD_OFF=(busy-a:1G:COUNTER_BUSY busy-b:1G:COUNTER_BUSY idle-a:512M:COUNTER_IDLE idle-b:512M:COUNTER_IDLE
+  idle-c:512M:COUNTER_IDLE idle-d:512M:COUNTER_IDLE)
 
 # ---------------------------------------------------------------- helpers
 now() { date +%s%3N; }
@@ -140,19 +179,20 @@ create() {
   vx machine create "$disk" --name "$1-$2" --on "$5" --memory "$3" --command python3 --wait --json -- -c "$4" | jq -r .id
 }
 
-start_load() {
+start_load() {  # [LOAD array name], LOAD by default
+  local -n load=${1:-LOAD}
   local spec name mem var pids=()
   : > "$DIR/machines.tsv"
   local s; s=$(now)
-  for spec in "${LOAD[@]}"; do
+  for spec in "${load[@]}"; do
     IFS=: read -r name mem var <<< "$spec"
     ( id=$(create "$ROUND" "$name" "$mem" "${!var}" "$W0") && [ -n "$id" ] && [ "$id" != null ] &&
         printf '%s\t%s\t%s\n' "$name" "$id" "$mem" >> "$DIR/machines.tsv" ) 2>> "$DIR/errors.log" &
     pids+=($!)
   done
   wait "${pids[@]}" || true
-  if [ "$(wc -l < "$DIR/machines.tsv")" -ne "${#LOAD[@]}" ]; then
-    say "  only $(wc -l < "$DIR/machines.tsv") of ${#LOAD[@]} machines started (see $DIR/errors.log)"
+  if [ "$(wc -l < "$DIR/machines.tsv")" -ne "${#load[@]}" ]; then
+    say "  only $(wc -l < "$DIR/machines.tsv") of ${#load[@]} machines started (see $DIR/errors.log)"
     return 1
   fi
   say "  six machines running on $W0 after $(( ($(now) - s) / 1000 )) s; warming for $WARM s"
@@ -209,6 +249,23 @@ fill_w1() {  # 512 MiB machines on worker-1 until one doesn't fit, so none of th
     while read -r id; do grep -qxF "$id" <<<"$(printf '%s\n' "${FILLERS[@]}")" || clean_one "$id"; done
 }
 
+# worker-0's power, for off-wake: power-on.sh is written by cluster.sh, and a guest poweroff ends its QEMU
+W0_DIR=$DRAIN_WORK/worker-0
+health() { vx node get "$1" 2>/dev/null | awk -F': *' 'tolower($1) ~ /health/ {print tolower($2); exit}'; }
+w0_on() { [ -s "$W0_DIR/qemu.pid" ] && kill -0 "$(cat "$W0_DIR/qemu.pid")" 2>/dev/null; }
+power_off_w0() {
+  ssh "ubuntu@$W0_IP" 'sudo systemctl poweroff' >/dev/null 2>&1 || true
+  local i; for i in $(seq 240); do w0_on || return 0; sleep 0.5; done
+  return 1
+}
+power_on_w0() { w0_on || bash "$W0_DIR/power-on.sh"; }
+wait_health() {  # NODE WANT SECONDS
+  local i; for i in $(seq "$3"); do [ "$(health "$1")" = "$2" ] && return; sleep 1; done
+  return 1
+}
+# log_lines NAME LINES: the last LINES lines the machine's command wrote, one per line, as NAME<tab>line
+log_lines() { vx machine logs "$(id_of "$1")" --tail "$2" 2>&1 | sed "s/^/$1\t/" || true; }
+
 clean_one() {
   vx machine stop "$1" --force --wait >/dev/null 2>&1 || true
   vx machine remove "$1" --disks all >/dev/null 2>&1 || true
@@ -217,6 +274,7 @@ cleanup_round() {
   local id n pids=()
   stop_poll
   unshape
+  w0_on || { say "  worker-0 is off: powering it on"; power_on_w0; wait_health "$W0" alive 300 || say "  worker-0 not alive"; }
   for n in "$W0" "$W1"; do [ "$(membership "$n")" = serving ] || vx node undrain "$n" >/dev/null 2>&1 || true; done
   for id in $(cut -f2 "$DIR/machines.tsv" 2>/dev/null) "${FILLERS[@]}"; do clean_one "$id" & pids+=($!); done
   [ ${#pids[@]} -eq 0 ] || wait "${pids[@]}" || true
@@ -283,6 +341,40 @@ uplink() {  # par|seq
 }
 round_uplink-par() { uplink par; }
 round_uplink-seq() { uplink seq; }
+
+IDLE_OFF=(idle-a idle-b idle-c idle-d)
+round_off-wake() {
+  start_load LOAD_OFF || return 1
+  local n
+  for n in $(names); do log_lines "$n" 1; done > "$DIR/before.tsv"
+  start_poll; local t0; t0=$(now); event trigger
+  # Hibernate the idle machines first, so the drain has only the busy ones to move.
+  act_all hibernate "${IDLE_OFF[@]}"
+  event idle-hibernated
+  vx node drain "$W0"
+  wait_safe "$t0"
+  wait_membership "$W0" drained
+  event "membership-$(membership "$W0")"
+  [ "$(membership "$W0")" = drained ] || { say "  worker-0 did not drain, so it stays on"; return 1; }
+  # Power off, then wake at once: a drained worker gets no machines, whether or not the cluster has seen it go.
+  power_off_w0 || { event power-off-timed-out; return 1; }
+  event worker-0-off
+  act_all wake "${IDLE_OFF[@]}"
+  event woken
+  vx machine list --json | jq -r --argjson ids "$(ids_json)" \
+    '.machines[] | select(.id as $i | $ids | index($i)) | [.name, (.phase // ""), (.on // "")] | @tsv' > "$DIR/after-wake.tsv"
+  for n in $(names); do log_lines "$n" 1; done > "$DIR/woke.tsv"
+  # 15 s of new lines, so each machine writes at least one hash taken after the wake
+  sleep 15
+  for n in $(names); do log_lines "$n" 20; done > "$DIR/after.tsv"
+  event "worker-0-health-$(health "$W0")"
+  event power-on
+  power_on_w0
+  if wait_health "$W0" alive 300; then event worker-0-alive; else event worker-0-not-alive-after-300s; fi
+  vx node undrain "$W0" >/dev/null
+  wait_membership "$W0" serving
+  event "worker-0-$(membership "$W0")"
+}
 
 # ---------------------------------------------------------------- main
 say "rounds: ${ROUNDS[*]}"

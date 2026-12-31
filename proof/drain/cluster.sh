@@ -149,10 +149,16 @@ ethernets:
       addresses: [1.1.1.1, 8.8.8.8]
 EOF
   cloud-localds --network-config="$dir/network-config" "$dir/seed.img" "$dir/user-data"
-  qemu-system-x86_64 -name "$name" -machine q35,accel=kvm -cpu host -smp "$WORKER_CPUS" -m "$WORKER_MEMORY" \
-    -drive "file=$dir/disk.qcow2,if=virtio,cache=unsafe" -drive "file=$dir/seed.img,if=virtio,format=raw" \
-    -netdev "tap,id=n0,ifname=tap-drain$i,script=no,downscript=no" -device "virtio-net-pci,netdev=n0,mac=$mac" \
-    -display none -serial "file:$OUT/$name-serial.log" -daemonize -pidfile "$dir/qemu.pid"
+  # power-on.sh starts the worker, here and again after run.sh powers it off. Each boot gets its own serial log.
+  cat > "$dir/power-on.sh" <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+exec qemu-system-x86_64 -name "$name" -machine q35,accel=kvm -cpu host -smp "$WORKER_CPUS" -m "$WORKER_MEMORY" \\
+  -drive "file=$dir/disk.qcow2,if=virtio,cache=unsafe" -drive "file=$dir/seed.img,if=virtio,format=raw" \\
+  -netdev "tap,id=n0,ifname=tap-drain$i,script=no,downscript=no" -device "virtio-net-pci,netdev=n0,mac=$mac" \\
+  -display none -serial "file:$OUT/$name-serial-\$(date +%s).log" -daemonize -pidfile "$dir/qemu.pid"
+EOF
+  bash "$dir/power-on.sh"
   say "$name started at $ip (pid $(cat "$dir/qemu.pid"))"
 done
 
