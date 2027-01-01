@@ -102,14 +102,37 @@ READ = re.compile(r"^# (logs|exec): exit (\d+), (\d+) lines$")
 
 
 def reads(paths):
-    """How the reads went, by way: {"logs": [reads, reads that gave a counter line... ], ...}, from the traces."""
+    """How the reads went, by way: {"logs": [reads, reads that gave a counter line], ...}, from the traces. A read's
+    lines come just before its trace, and a line of the counter's start report is not a counter line."""
     out = {"logs": [0, 0], "exec": [0, 0]}
     for path in paths:
+        got = {}
         for line in lines(path):
-            m = READ.match(line.partition("\t")[2].strip())
+            name, _, text = line.partition("\t")
+            m = READ.match(text.strip())
             if m:
                 out[m[1]][0] += 1
-                out[m[1]][1] += int(m[2]) == 0 and int(m[3]) > 0
+                out[m[1]][1] += bool(got.pop(name, False))
+            else:
+                got[name] = got.get(name, False) or bool(COUNTER.search(text))
+    return out
+
+
+# the counter's report of its start, kept in /dev/shm/counter: "TAG 0 started rng=ready", then
+# "TAG 0 filled 32/192 MiB at 4.1 s rng=ready", then "TAG 0 ready after 5.0 s rng=ready"
+START = re.compile(r"\b[0-9a-f]{8} 0 (started|filled \d+/\d+ MiB at [\d.]+ s|ready after ([\d.]+) s) rng=(\S+)")
+
+
+def start_up(paths):
+    """{name: (seconds to ready or None, the last thing its start said, rng)} from ready.tsv and before.tsv"""
+    out = {}
+    for path in paths:
+        for line in lines(path):
+            parts = line.split("\t")
+            name, text = parts[-2] if len(parts) == 3 else parts[0], parts[-1]
+            for m in START.finditer(text):
+                said = m[0].split(" ", 2)[2].rsplit(" rng=", 1)[0]
+                out[name] = (float(m[2]) if m[2] else None, said, m[3])
     return out
 
 
@@ -117,16 +140,18 @@ def memory_check(name, before, woke, after):
     """Did the machine come back with the memory it had? Returns (verdict, count before, last count after)."""
     if not before.get(name):
         return "no line before", None, None
-    tag, n0, first, _ = before[name][-1]
+    # A read can give lines out of order (the file keeps the last line, then the last line with a hash), so the
+    # count a read saw is the highest it gave, never its last line's.
+    tag, n0, first, _ = max(before[name], key=lambda x: x[1])
     seen = after.get(name, [])
     # A machine that started again from its disk counts from 1 under a new tag, so look at every line first.
     if any(x[0] != tag for x in seen):
-        return "started again (new tag)", n0, seen[-1][1]
-    nw = woke[name][-1][1] if woke.get(name) else n0
+        return "started again (new tag)", n0, max(x[1] for x in seen)
+    nw = max(x[1] for x in woke[name]) if woke.get(name) else n0
     new = [x for x in seen if x[1] > nw]  # written after the wake was seen
     if not new:
         return "no line after the wake", n0, None
-    n1 = new[-1][1]
+    n1 = max(x[1] for x in new)
     hashes = [x[3] for x in new if x[3] != "-"]
     if not hashes:
         return "no hash after the wake", n0, n1
@@ -172,6 +197,9 @@ def off_wake(d, r):
         "w0_back": since(alive, on_at) if seen is not None else None,
         "health_while_off": next((e[len("worker-0-health-"):] for _, e in r["events"] if e.startswith("worker-0-health-")), ""),
         "reads": reads(d / f for f in ("before.tsv", "woke.tsv", "after.tsv")),
+        "start": start_up([d / "ready.tsv", d / "before.tsv"]),
+        "ready_event": next((e for _, e in r["events"] if e.startswith("counters-")), None),
+        "hashed_event": next((e for _, e in r["events"] if e == "hashed-after-wake" or e.startswith("not-hashed-")), None),
     }
 
 
@@ -233,11 +261,31 @@ def print_off_wake(rounds):
             n0, n1 = x["count"]
             wake = "–" if x["wake_s"] is None else f"{x['wake_s']:.1f}"
             print(f"| {x['machine']} | {x['how']} | {x['phase_after']} on {x['on_after'] or '?'} | "
-                  f"{wake} | {n0} → {n1} | {x['memory']} |")
+                  f"{wake} | {'–' if n0 is None else n0} → {'–' if n1 is None else n1} | {x['memory']} |")
         print(f"\nWorker-0 health while off, at the memory check: {r['off_wake']['health_while_off'] or 'unknown'}")
         rd = r["off_wake"]["reads"]
         print(f"\nCounter reads that gave a line: by the log {rd['logs'][1]} of {rd['logs'][0]}, "
-              f"by exec of /tmp/counter {rd['exec'][1]} of {rd['exec'][0]}")
+              f"by exec of the counter's file {rd['exec'][1]} of {rd['exec'][0]}")
+        print_start(r["off_wake"])
+
+
+def print_start(o):
+    """How the counters' start went, by their own clock, and whether the harness saw a hash after the wake."""
+    names = [x["machine"] for x in o["rows"]]
+    st = o["start"]
+    if not st:
+        print("\nCounter start: no counter reported its start (a run before the start report, or none could be read)")
+        return
+    ready = [st[n][0] for n in names if n in st and st[n][0] is not None]
+    pool = sum(1 for n in names if n in st and st[n][2] == "ready")
+    late = [f"{n} (last said: {st[n][1]})" if n in st else f"{n} (said nothing)"
+            for n in names if n not in st or st[n][0] is None]
+    print(f"\nCounter start, by its own clock: ready on {len(ready)} of {len(names)}, after {spread(ready)} s; "
+          f"the kernel's random pool was ready at its start on {pool} of {len(names)}"
+          + (f". Not ready: {'; '.join(late)}" if late else ""))
+    waited = {None: "not waited for", "hashed-after-wake": "every machine had one"}
+    print(f"\nA hash taken after the wake: {waited.get(o['hashed_event'], o['hashed_event'])}"
+          f"; before the trigger the harness saw {o['ready_event'] or 'no ready event'}")
 
 
 def spread(values):

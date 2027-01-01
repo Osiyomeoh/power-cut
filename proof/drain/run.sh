@@ -31,6 +31,9 @@ CAP=${CAP:-240}
 DRAIN_WINDOW=${DRAIN_WINDOW:-60}
 RATE=${RATE:-200mbit}
 POLL=${POLL:-0.5}
+# off-wake: how long to wait for the counters to be ready before the trigger, and for a hash after the wake
+READY=${READY:-420}
+AFTER=${AFTER:-240}
 read -r -a ROUNDS <<< "${ROUNDS:-drain hib-par full uplink-par uplink-seq drain hib-par uplink-par uplink-seq drain}"
 W0=worker-0
 W1=worker-1
@@ -94,35 +97,67 @@ for i in range(0, len(b), 4096):
 time.sleep(10 ** 9)
 PY
 )
-# counter: fills 192 MiB with random bytes once, then each second prints a line and writes it to /tmp/counter: a
-# tag drawn at its start, a count that grows only while it runs, the hash of the 192 MiB taken at the start and,
-# every tenth line, the hash taken now. A machine that wakes with its memory has the same tag, a count that goes
-# on, and the same hash. A machine that started again from its disk has a new tag and counts from 1. The busy one
-# also rewrites 384 MiB more without pause, so its memory changes while it moves. The 192 MiB is filled 1 MiB at a
-# time: bytearray(os.urandom(n)) holds n twice for a moment (480 MiB at its peak for 256 MiB), more than a 512M
-# machine has. In run 52964502901 no counter line could be read from any machine.
+# counter: fills 192 MiB with random-looking bytes once, then each second prints a line: a tag made at its start, a
+# count that grows only while it runs, the hash of the 192 MiB taken at the start and, every tenth line, the hash
+# taken now. A machine that wakes with its memory has the same tag, a count that goes on, and the same hash. A
+# machine that started again from its disk has a new tag and counts from 1. The busy one also rewrites 384 MiB more
+# without pause, so its memory changes while it moves.
+# It also keeps, in /dev/shm/counter (memory, as virtax's own nightly stress test keeps its marker), its last line,
+# its last line with a hash, and how its start went: "TAG 0 started", "TAG 0 filled N/192 MiB at S s", then
+# "TAG 0 ready after S s", each with whether the kernel's random pool was ready (rng=).
+# In run 52967911501 no counter wrote a line in the 59-80 s it ran before the trigger: init took 49-77 s to begin
+# each machine's command, and each hibernated machine carried 135-163 MiB to worker-1, less than the 192 MiB its
+# counter fills (in run 52964502901, 152-188 MiB of a 256 MiB fill, and no counter line could be read either).
+# Those machines run three levels of virtualisation deep, where touching fresh memory is slow, and os.urandom waits
+# for the guest's random pool; the logs do not say whether either also held the counters up. So the tag no longer waits for the pool (it is made from the time, the process id, and
+# the pool's bytes only if it is ready), the 192 MiB comes from a generator seeded by the tag (0.6 s here, and it does
+# not compress), the start reports how far it got, and run.sh waits for every counter to be ready before the
+# trigger. Run 52964502901's counter, bytearray(os.urandom(256 MiB)), also peaked at 480 MiB, more than 512M.
 COUNTER=$(cat <<'PY'
-import hashlib, os, time
+import hashlib, os, random, sys, time
 BUSY = @BUSY@
-SIZE = 192 << 20
+SIZE, MIB = 192 << 20, 1 << 20
+OUT = "/dev/shm/counter"
+t0 = time.monotonic()
+try:
+    extra, rng = os.getrandom(8, os.GRND_NONBLOCK), "ready"
+except BlockingIOError:
+    extra, rng = b"", "not-ready"
+tag = hashlib.sha256(f"{time.time_ns()} {os.getpid()}".encode() + extra).hexdigest()[:8]
+info, failed = f"{tag} 0 started rng={rng}", False
+
+
+def put(*lines):
+    global failed
+    print(lines[0], flush=True)
+    try:
+        with open(OUT + ".new", "w") as f:
+            f.write("".join(x + "\n" for x in dict.fromkeys(lines + (info,)) if x))
+        os.replace(OUT + ".new", OUT)
+    except OSError as e:
+        if not failed:
+            print(f"{tag} cannot write {OUT}: {e}", file=sys.stderr, flush=True)
+        failed = True
+
+
+put(info)
+gen = random.Random(tag)
 keep = bytearray(SIZE)
-for i in range(0, SIZE, 1 << 20):
-    keep[i:i + (1 << 20)] = os.urandom(1 << 20)
+for i in range(0, SIZE, MIB):
+    keep[i:i + MIB] = gen.randbytes(MIB)
+    if (i + MIB) % (32 * MIB) == 0:
+        info = f"{tag} 0 filled {(i + MIB) // MIB}/{SIZE // MIB} MiB at {time.monotonic() - t0:.1f} s rng={rng}"
+        put(info)
 first = hashlib.sha256(keep).hexdigest()[:16]
-tag = os.urandom(4).hex()
+info = f"{tag} 0 ready after {time.monotonic() - t0:.1f} s rng={rng}"
 spin = bytearray(384 << 20) if BUSY else None
-n, k = 0, 0
+n, k, hashed = 0, 0, None
 while True:
     n += 1
     now = hashlib.sha256(keep).hexdigest()[:16] if n % 10 == 0 else "-"
     line = f"{tag} {n} {first} {now}"
-    print(line, flush=True)
-    try:
-        with open("/tmp/counter.new", "w") as f:
-            f.write(line + "\n")
-        os.replace("/tmp/counter.new", "/tmp/counter")
-    except OSError:
-        pass
+    hashed = line if now != "-" else hashed
+    put(line, hashed if hashed != line else None)
     end = time.monotonic() + 1
     while BUSY and time.monotonic() < end:
         k = (k + 1) & 255
@@ -289,7 +324,7 @@ wait_ssh() {
   return 1
 }
 nonblank() { awk 'NF {n++} END {print n + 0}'; }
-# counter_lines NAME LINES: the counter's last LINES lines from the machine's log, then its /tmp/counter read with
+# counter_lines NAME LINES: the counter's last LINES lines from the machine's log, then its /dev/shm/counter read with
 # exec, each as NAME<tab>line, and after each a NAME<tab># line with that read's exit code and line count. Run
 # 52964502901 got nothing at all from the log, so each read leaves a trace either way.
 counter_lines() {
@@ -298,9 +333,48 @@ counter_lines() {
   rc=0; out=$(timeout 20 vx machine logs "$id" --tail "$2" 2>&1) || rc=$?
   [ -z "$out" ] || printf '%s\n' "$out" | sed "s/^/$1\t/"
   printf '%s\t# logs: exit %s, %s lines\n' "$1" "$rc" "$(nonblank <<< "$out")"
-  rc=0; out=$(timeout 20 vx machine exec "$id" -- cat /tmp/counter 2>&1) || rc=$?
+  rc=0; out=$(shm "$1") || rc=$?
   [ -z "$out" ] || printf '%s\n' "$out" | sed "s/^/$1\t/"
   printf '%s\t# exec: exit %s, %s lines\n' "$1" "$rc" "$(nonblank <<< "$out")"
+}
+# shm NAME: what the machine's counter keeps in /dev/shm/counter, read with exec
+shm() { timeout 20 vx machine exec "$(id_of "$1")" -- cat /dev/shm/counter 2>&1; }
+COUNTER_LINE='^[0-9a-f]{8} [0-9]+ [0-9a-f]{16} (-|[0-9a-f]{16})$'
+HASH_LINE='^[0-9a-f]{8} [0-9]+ [0-9a-f]{16} [0-9a-f]{16}$'
+# wait_counters SECONDS: until every machine's counter has filled and hashed its memory and written a line, keeping
+# what each said on the way in ready.tsv (time, name, the file's lines joined by " | ")
+wait_counters() {
+  local end n left out
+  end=$(( $(date +%s) + $1 ))
+  while :; do
+    left=0
+    for n in $(names); do
+      out=$(shm "$n") || true
+      printf '%s\t%s\t%s\n' "$(now)" "$n" "$(paste -sd'|' - <<< "$out" | sed 's/|/ | /g')" >> "$DIR/ready.tsv"
+      grep -Eq "$COUNTER_LINE" <<< "$out" || left=$((left + 1))
+    done
+    [ "$left" -eq 0 ] && return
+    [ "$(date +%s)" -lt "$end" ] || return 1
+    sleep 5
+  done
+}
+# wait_hashed SECONDS: until every machine's counter has a hash taken after the wake (a line with a hash and a count
+# past the highest read before the trigger or at the wake), or SECONDS pass. It only waits; summarize.py judges.
+wait_hashed() {
+  local end n c left out
+  end=$(( $(date +%s) + $1 ))
+  while :; do
+    left=0
+    for n in $(names); do
+      c=$(cat "$DIR/before.tsv" "$DIR/woke.tsv" | awk -F'\t' -v n="$n" '$1 == n {print $2}' |
+        grep -E "$COUNTER_LINE" | awk '$2 > m {m = $2} END {print m + 0}')
+      out=$(shm "$n") || true
+      grep -E "$HASH_LINE" <<< "$out" | awk -v c="$c" '$2 > c {f = 1} END {exit !f}' || left=$((left + 1))
+    done
+    [ "$left" -eq 0 ] && return
+    [ "$(date +%s)" -lt "$end" ] || return 1
+    sleep 3
+  done
 }
 # power_on_w0_after_off: power worker-0 on once the cluster has seen it gone, and wait for ssh, then for alive
 power_on_w0_after_off() {
@@ -397,6 +471,7 @@ IDLE_OFF=(idle-a idle-b idle-c idle-d)
 round_off-wake() {
   start_load LOAD_OFF || return 1
   local n
+  if wait_counters "$READY"; then event counters-ready; else event "counters-not-ready-after-${READY}s"; fi
   for n in $(names); do counter_lines "$n" 1; done > "$DIR/before.tsv"
   start_poll; local t0; t0=$(now); event trigger
   # Hibernate the idle machines first, so the drain has only the busy ones to move.
@@ -415,8 +490,8 @@ round_off-wake() {
   vx machine list --json | jq -r --argjson ids "$(ids_json)" \
     '.machines[] | select(.id as $i | $ids | index($i)) | [.name, (.phase // ""), (.on // "")] | @tsv' > "$DIR/after-wake.tsv"
   for n in $(names); do counter_lines "$n" 1; done > "$DIR/woke.tsv"
-  # 15 s of new lines, so each machine writes at least one hash taken after the wake
-  sleep 15
+  # wait, with worker-0 still off, until each machine has written a hash taken after the wake
+  if wait_hashed "$AFTER"; then event hashed-after-wake; else event "not-hashed-after-${AFTER}s"; fi
   for n in $(names); do counter_lines "$n" 20; done > "$DIR/after.tsv"
   event "worker-0-health-$(health "$W0")"
   power_on_w0_after_off
