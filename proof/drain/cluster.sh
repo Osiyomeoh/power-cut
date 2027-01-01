@@ -16,6 +16,10 @@
 # starts. It stands in for the firmware start of a physical server, which a virtual one skips; a caller can give
 # power-on.sh its own BOOT_DELAY.
 #
+# DEAD_AFTER and LEFT_BEHIND, in seconds, are the cluster's dead_after (how long a silent node takes to be found
+# dead; virtax takes 30 at least) and left_behind (how long a moved machine's outbound connections still leave
+# through its old worker). Unset, they are left out of cluster.toml and virtax's defaults, 30 and 3600, hold.
+#
 # Writes $OUT/env.sh, which run.sh sources. Needs sudo, /dev/kvm with nested virtualization, about 14 GiB of
 # memory and 4 processors for two workers. Run it only on a throwaway host such as a CI runner: it changes
 # ~/.ssh, iptables and the kernel's NVMe target.
@@ -28,6 +32,8 @@ WORKER_COUNT=${WORKER_COUNT:-2}
 WORKER_MEMORY=${WORKER_MEMORY:-6G}
 WORKER_CPUS=${WORKER_CPUS:-2}
 BOOT_DELAY=${BOOT_DELAY:-0}
+DEAD_AFTER=${DEAD_AFTER:-}
+LEFT_BEHIND=${LEFT_BEHIND:-}
 POOL_SIZE=${POOL_SIZE:-256G}
 IMAGE_URL=${IMAGE_URL:-https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-amd64.img}
 RELEASES=https://storage.googleapis.com/virtax-releases
@@ -50,6 +56,7 @@ START=$(date +%s)
 # One address, MAC and tap per worker, numbered in the last digit: so at most nine.
 case "$WORKER_COUNT" in [1-9]) ;; *) die "WORKER_COUNT must be 1 to 9, not '$WORKER_COUNT'" ;; esac
 case "$BOOT_DELAY" in ''|*[!0-9]*) die "BOOT_DELAY must be whole seconds, not '$BOOT_DELAY'" ;; esac
+case "$DEAD_AFTER$LEFT_BEHIND" in *[!0-9]*) die "DEAD_AFTER and LEFT_BEHIND must be whole seconds" ;; esac
 WORKERS=()
 for ((i = 0; i < WORKER_COUNT; i++)); do WORKERS+=("worker-$i"); done
 
@@ -221,6 +228,8 @@ mkdir -p "$CLUSTER"
 cat > "$CLUSTER/cluster.toml" <<EOF
 [cluster]
 name_servers = ["1.1.1.1", "8.8.8.8"]
+$([ -z "$DEAD_AFTER" ] || echo "dead_after = $DEAD_AFTER")
+$([ -z "$LEFT_BEHIND" ] || echo "left_behind = $LEFT_BEHIND")
 
 [cluster.worker]
 outside = "eth0"
