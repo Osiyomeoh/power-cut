@@ -30,11 +30,14 @@ jobs:
       - name: Shell
         run: |
           command -v shellcheck >/dev/null || { sudo apt-get update -q && sudo apt-get install -yq shellcheck; }
-          bash -n proof/drain/*.sh
-          shellcheck proof/drain/*.sh
+          # bash -n reads one script and takes the rest as its arguments, so each file is checked on its own
+          for f in proof/drain/*.sh proof/quiet/*.sh; do bash -n "$f"; done
+          shellcheck proof/drain/*.sh proof/quiet/*.sh
 
       - name: Python
-        run: python3 -m py_compile proof/drain/summarize.py
+        run: |
+          python3 -m py_compile proof/drain/*.py proof/quiet/*.py
+          cd proof/quiet && python3 -m unittest test_controller test_round_summary
 
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
