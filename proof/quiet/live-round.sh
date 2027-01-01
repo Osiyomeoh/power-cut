@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
 # One quiet round: proof/quiet/controller.py runs a two-worker cluster over DAYS short days of DAY seconds,
 # switching a worker off while the machines don't need it and bringing it back for them. It runs on a cluster
-# that proof/drain/cluster.sh brought up with two workers of 4 processors from a release mirror whose vx has
+# that proof/drain/cluster.sh brought up with two workers of 2 processors from a release mirror whose vx has
 # machine wake --on (proof/quiet/wake-on.patch).
 #
-# The machines, each a counter (proof/drain/counter.py) with 1 processor:
-#   busy    b0 on worker-0 and b1 on worker-1, 1G each, running throughout and rewriting memory as they run
-#   rising  r0 on worker-0, r1 on worker-1, r2 on worker-0, 512M each. They are hibernated once their counters
-#           are read, then woken in turn RISE s into each day by controller.py wake, which names a kept worker
-#           with room and waits for one if none has room. They are hibernated again FALL s into the day.
-# The two busy machines fit on one worker under the controller's budget (80% of 4 processors); with the rising
-# ones added, they don't. So the controller can switch a worker off between a day's fall and the next rise, and
-# must bring it back by the rise for the wakes to find room at once.
+# The machines, each a counter (proof/drain/counter.py) with 1 processor and 1G:
+#   steady  b0 on worker-0 and b1 on worker-1, running throughout; b0 rewrites memory as it runs (busy)
+#   rising  r0 on worker-0, r1 and r2 on worker-1. They are hibernated once their counters are read,
+#           then woken in turn RISE s into each day by controller.py wake, which names a kept worker with room
+#           and waits for one if none has room. They are hibernated again FALL s into the day.
+# The controller and its wakes run with --cpu-budget CPU_BUDGET (2.0): a worker's machines may have twice its
+# processors in their shapes. virtax itself sums only memory: it refuses a worker only a machine with more
+# processors than the worker has (takes(), cluster/src/apply/place.rs:499 at v0.1.30). With that budget, the
+# workers' memory (90% of about 5.8G) and the 1.2 margin, the two steady machines fit on one worker; with the
+# rising ones, they need two, and one worker has room for only two of the three. So the controller can switch a
+# worker off between a day's fall and the next rise, and must bring it back by the rise for every wake to find
+# room at once.
+# Workers of 2 processors, not 4: two of 4 on the runner's 4 processors starved the machines (run 53156717877).
 #
 # ARM=ahead runs the controller as built, looking a day back and LEAD boots ahead. ARM=reactive runs it with
 # --reactive: lead 0 and no look back, so it powers a worker on only once a wake is waiting.
@@ -49,9 +54,12 @@ LEAD=${LEAD:-2}
 HOLD=${HOLD:-2}
 MIN_ON=${MIN_ON:-3}
 SNAP=${SNAP:-3}
-READY=${READY:-420}
+READY=${READY:-600}
 WAKE_WAIT=${WAKE_WAIT:-180}
 AFTER=${AFTER:-120}
+CPU_BUDGET=${CPU_BUDGET:-2.0}
+[[ $CPU_BUDGET =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "CPU_BUDGET must be a number, not '$CPU_BUDGET'"; exit 2; }
+PROCESSORS=2
 for v in DAYS DAY RISE FALL TICK BOOT WINDOW LEAD HOLD MIN_ON SNAP READY WAKE_WAIT AFTER; do
   case ${!v} in '' | *[!0-9]*) echo "$v must be whole seconds or a count, not '${!v}'"; exit 2 ;; esac
 done
@@ -63,7 +71,8 @@ read -r -a WORKERS <<< "${DRAIN_WORKERS:-worker-0 worker-1}"
 W0=${WORKERS[0]}
 W1=${WORKERS[1]}
 # name, worker, memory, program
-LOAD=(b0:"$W0":1G:busy b1:"$W1":1G:busy r0:"$W0":512M:idle r1:"$W1":512M:idle r2:"$W0":512M:idle)
+# r2 on worker-1: while the counters fill, worker-0's 2 processors have b0 rewriting its memory as well
+LOAD=(b0:"$W0":1G:busy b1:"$W1":1G:idle r0:"$W0":1G:idle r1:"$W1":1G:idle r2:"$W1":1G:idle)
 RISING=(r0 r1 r2)
 
 COUNTER=$(cat "$HERE/../drain/counter.py")
@@ -147,8 +156,8 @@ nodes=$(vx node list --json)
 for w in "$W0" "$W1"; do
   got=$(jq -r --arg w "$w" '.members[] | select(.kind == "worker" and .name == $w) |
     [.health, .membership, .placement | tostring | ascii_downcase] + [.cpus | tostring] | join(" ")' <<< "$nodes")
-  [ "$got" = "alive serving included 4" ] ||
-    stop nodes "$w is '${got:-not listed}', not alive, serving and included with 4 processors"
+  [ "$got" = "alive serving included $PROCESSORS" ] ||
+    stop nodes "$w is '${got:-not listed}', not alive, serving and included with $PROCESSORS processors"
 done
 # Machines left running by earlier checks would count in the controller's demand: they are hibernated, and said.
 vx machine list --json | jq -r '.machines[] | select(((.phase // "") | ascii_downcase) == "running" or
@@ -208,8 +217,9 @@ poll() {
 # wake DAY NAME: wakes the machine through the controller, and records how it went
 wake() {
   local out rc=0 err
+  # the same budget as the controller's, or the wake judges room by another
   out=$(python3 "$HERE/controller.py" wake "$(id_of "$2")" --wait "$WAKE_WAIT" --look 2 --pending "$PENDING" \
-    2>> "$RES/wake.err") || rc=$?
+    --cpu-budget "$CPU_BUDGET" 2>> "$RES/wake.err") || rc=$?
   if [ "$rc" -eq 0 ] && jq -e '.requested' <<< "$out" > /dev/null 2>&1; then
     jq -c --argjson day "$1" --arg name "$2" '. + {day: $day, name: $name, rc: 0}' <<< "$out" >> "$RES/wakes.jsonl"
     say "  day $(( $1 + 1 )) $2: $(jq -r '"on \(.on // "the cluster pick"), room \(.room), waited \(.waited * 10 |
@@ -231,18 +241,24 @@ poll &
 POLL_PID=$!
 T0=$(now)
 python3 "$HERE/controller.py" run --tick "$TICK" --boot "$BOOT" --window "$WINDOW" --day "$DAY" --lead "$LEAD" \
-  --hold "$HOLD" --min-on "$MIN_ON" --state "$RES/state.json" --log "$RES/controller.jsonl" --pending "$PENDING" \
+  --hold "$HOLD" --min-on "$MIN_ON" --cpu-budget "$CPU_BUDGET" --state "$RES/state.json" \
+  --log "$RES/controller.jsonl" --pending "$PENDING" \
   --for "$SPAN" "${REACTIVE[@]}" > "$RES/controller.out" 2>&1 &
 CTL_PID=$!
 ids=$(jq -Rn '[inputs | split("\t") | {(.[0]): .[1]}] | add' < "$RES/machines.tsv")
+# Each value is its own variable, with no quote inside a ${...:-default}: bash 5.3 (ubuntu 26.04) misreads
+# "${X:-it's}" followed by a $(...) in the same command, though bash -n passes it.
+settings=$(jq -n --argjson tick "$TICK" --argjson boot "$BOOT" --argjson window "$WINDOW" \
+  --argjson lead "$LEAD" --argjson hold "$HOLD" --argjson min_on "$MIN_ON" --argjson span "$SPAN" \
+  --argjson cpu_budget "$CPU_BUDGET" \
+  '{tick: $tick, boot: $boot, window: $window, lead: $lead, hold: $hold, min_on: $min_on, for: $span,
+    cpu_budget: $cpu_budget}')
+boot_delay=${BOOT_DELAY:-unset, so power-on.sh uses the delay cluster.sh wrote}
 jq -n --arg arm "$ARM" --argjson t0 "$T0" --argjson day "$DAY" --argjson rise "$RISE" --argjson fall "$FALL" \
   --argjson days "$DAYS" --argjson machines "$ids" --arg w0 "$W0" --arg w1 "$W1" \
-  --arg boot_delay "${BOOT_DELAY:-cluster.sh's}" \
-  --argjson controller "$(jq -n --argjson tick "$TICK" --argjson boot "$BOOT" --argjson window "$WINDOW" \
-    --argjson lead "$LEAD" --argjson hold "$HOLD" --argjson min_on "$MIN_ON" --argjson span "$SPAN" \
-    '{tick: $tick, boot: $boot, window: $window, lead: $lead, hold: $hold, min_on: $min_on, for: $span}')" \
+  --arg boot_delay "$boot_delay" --argjson controller "$settings" \
   '{arm: $arm, t0: $t0, day: $day, rise: $rise, fall: $fall, days: $days, machines: $machines,
-    busy: ["b0", "b1"], rising: ["r0", "r1", "r2"], workers: [$w0, $w1], boot_delay: $boot_delay,
+    steady: ["b0", "b1"], busy: ["b0"], rising: ["r0", "r1", "r2"], workers: [$w0, $w1], boot_delay: $boot_delay,
     controller: $controller}' > "$RES/round.json"
 say "controller started (pid $CTL_PID) at $T0, for $SPAN s"
 

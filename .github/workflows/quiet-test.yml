@@ -43,8 +43,6 @@ jobs:
       RELEASES: https://storage.googleapis.com/virtax-releases
       WORKER_COUNT: ${{ inputs.workers }}
       WORKER_MEMORY: ${{ inputs.worker_memory }}
-      # The round's budget sums are for workers of 4 processors (live-round.sh checks it)
-      WORKER_CPUS: ${{ inputs.round != 'none' && '4' || '2' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

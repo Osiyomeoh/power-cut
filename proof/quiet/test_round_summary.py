@@ -105,7 +105,10 @@ def good():
     before = {n: [("0a0b0c0d", 11, HASH, HASH), ("0a0b0c0d", 12, HASH, "-")] for n in IDS}
     after = {n: [("0a0b0c0d", 400, HASH, HASH)] for n in IDS}
     meta = {"arm": "ahead", "t0": T0, "day": 900, "rise": 420, "fall": 660, "days": 2,
-            "machines": dict(IDS), "busy": ["b0", "b1"], "rising": ["r0", "r1", "r2"], "workers": [W0, W1]}
+            "machines": dict(IDS), "steady": ["b0", "b1"], "busy": ["b0"], "rising": ["r0", "r1", "r2"],
+            "workers": [W0, W1],
+            "controller": {"tick": 10, "boot": 30, "window": 120, "lead": 2, "hold": 2, "min_on": 3, "for": 1800,
+                           "cpu_budget": 2.0}}
     return rs.Round(meta, ev, wakes, snaps, before, after)
 
 
@@ -171,6 +174,15 @@ class Good(unittest.TestCase):
         self.assertIn("3 times", r["switched-off"][1])
         self.assertIn("28", r["boot"][1])
         self.assertIn("5 of 5", r["memory"][1])
+
+    def test_the_summary_says_the_processor_budget_the_controller_judged_room_by(self):
+        rnd = good()
+        self.assertIn("up to 2.0 times its processors", rs.markdown(rnd, rs.checks(rnd)))
+
+    def test_a_round_that_recorded_no_processor_budget_says_so(self):
+        rnd = good()
+        del rnd.meta["controller"]["cpu_budget"]
+        self.assertIn("processor budget was not recorded", rs.markdown(rnd, rs.checks(rnd)))
 
 
 class SwitchedOff(unittest.TestCase):

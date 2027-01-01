@@ -447,10 +447,14 @@ def cell(x):
 
 def markdown(rnd, results):
     m = rnd.meta
+    budget = m.get("controller", {}).get("cpu_budget")
+    room = ("The processor budget was not recorded." if budget is None else
+            f"The controller and its wakes let a worker take machines with up to {budget} times its processors "
+            f"in all, as virtax sums only memory.")
     out = [f"## Quiet round: {m['arm']}", "",
            f"{m['days']} days of {m['day']} s. The requester wakes {', '.join(m['rising'])} at {m['rise']} s into "
-           f"each day and hibernates them at {m['fall']} s; {', '.join(m['busy'])} run throughout. One run on "
-           f"nested virtual servers on one CI runner, so every time here is this runner's only.", "",
+           f"each day and hibernates them at {m['fall']} s; {', '.join(m['steady'])} run throughout. {room} One run "
+           f"on nested virtual servers on one CI runner, so every time here is this runner's only.", "",
            "| Check | Result | Detail |", "|---|---|---|"]
     out += [f"| {c} | {r} | {cell(d)} |" for c, r, d in results]
     out += ["", "| day | machine | worker | room | waited s | took s |", "|---|---|---|---|---|---|"]
