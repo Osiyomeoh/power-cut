@@ -3,7 +3,9 @@ name: quiet test
 # Builds virtax 0.1.30 with proof/quiet/wake-on.patch (vx machine wake --on WORKER) on the runner and runs the
 # patch's tests with the suites it touches. Then it serves the 0.1.30 release from this runner with the patched
 # control program and vx in it (proof/quiet/release-mirror.sh), brings up a cluster from that
-# (proof/drain/cluster.sh) and checks wake --on live (proof/quiet/wake-on-check.sh).
+# (proof/drain/cluster.sh) and checks wake --on live (proof/quiet/wake-on-check.sh). With a round named, it then
+# runs proof/quiet/live-round.sh on that cluster: the controller over two short days, as built (ahead) or with
+# --reactive. Each arm is its own run, on its own runner and cluster.
 # With patched off it brings up stock 0.1.30 from the release bucket and checks nothing of the patch.
 # Started by hand only.
 on:
@@ -19,6 +21,11 @@ on:
       worker_memory:
         description: each worker's memory
         default: 6G
+      round:
+        description: the quiet round to run after the wake --on check (needs patched)
+        type: choice
+        options: [none, ahead, reactive]
+        default: none
 
 permissions:
   contents: read
@@ -36,6 +43,8 @@ jobs:
       RELEASES: https://storage.googleapis.com/virtax-releases
       WORKER_COUNT: ${{ inputs.workers }}
       WORKER_MEMORY: ${{ inputs.worker_memory }}
+      # The round's budget sums are for workers of 4 processors (live-round.sh checks it)
+      WORKER_CPUS: ${{ inputs.round != 'none' && '4' || '2' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -148,12 +157,18 @@ jobs:
         if: inputs.patched
         run: bash proof/quiet/wake-on-check.sh
 
+      - name: Quiet round
+        if: inputs.patched && inputs.round != 'none'
+        env:
+          ARM: ${{ inputs.round }}
+        run: bash proof/quiet/live-round.sh
+
       - name: Summary
         if: always()
         run: |
           OUT=${OUT:-$RUNNER_TEMP/quiet-test}
           found=
-          for S in "$OUT/build/summary.md" "$OUT/wake-on/summary.md"; do
+          for S in "$OUT/build/summary.md" "$OUT/wake-on/summary.md" "$OUT/quiet-${{ inputs.round }}/summary.md"; do
             if [ -s "$S" ]; then cat "$S" >> "$GITHUB_STEP_SUMMARY"; echo >> "$GITHUB_STEP_SUMMARY"; found=1; fi
           done
           [ -n "$found" ] || echo "No summary: the run stopped early. See the logs in the artifact." >> "$GITHUB_STEP_SUMMARY"
