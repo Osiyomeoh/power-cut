@@ -1,0 +1,9 @@
+wake-on.patch changes virtax v0.1.30 (https://github.com/boxd-sh/virtax, commit
+ffa62d95155b3dc170f036f0379750c07e4de904). It is not under this repository's MIT licence: each part stays
+under the licence virtax gives the files it changes (virtax's LICENSE and REUSE.toml).
+
+  cli/, sdk/, control/api/    Apache-2.0
+  control/bin/                PolyForm Noncommercial 1.0.0 with the Virtax Small Company Exception
+                              https://polyformproject.org/licenses/noncommercial/1.0.0
+
+Required Notice: Copyright (c) 2026 Azin Tech Operating Company B.V.

@@ -1,30 +1,42 @@
 #!/usr/bin/env bash
-# Brings up a two-worker virtax cluster on one Linux host with nested KVM, such as a GitHub runner.
+# Brings up a virtax cluster of two workers (or WORKER_COUNT) on one Linux host with nested KVM, such as a
+# GitHub runner.
 #
 # Layout, following https://docs.virtax.dev/setup/install/servers:
 #   this host     control node ctl-0 at 10.10.0.1, and the NVMe over TCP target that serves the shared pool
-#   worker-0/1    two small virtual servers on this host (Ubuntu 26.04 cloud image), at 10.10.0.20 and .21
+#   worker-N      small virtual servers on this host (Ubuntu 26.04 cloud image), at 10.10.0.2N: .20, .21, ...
 # No ingress node: the docs say a cluster needs one "only once machines are reached from outside the
 # cluster's network", and this test never reaches them from outside.
 #
+# RELEASE_DIR, if set, is a release laid out as the release bucket has it (DIR/releases/VERSION/...), such as
+# proof/quiet/release-mirror.sh makes. It is served at http://10.10.0.1:$MIRROR_PORT and named as the cluster's
+# [release] url, so the nodes, virtax-install and vx all come from it. Unset, they come from the release bucket.
+#
+# BOOT_DELAY, in seconds (0 unless given), is waited by each worker's power-on.sh before its virtual server
+# starts. It stands in for the firmware start of a physical server, which a virtual one skips; a caller can give
+# power-on.sh its own BOOT_DELAY.
+#
 # Writes $OUT/env.sh, which run.sh sources. Needs sudo, /dev/kvm with nested virtualization, about 14 GiB of
-# memory and 4 processors. Run it only on a throwaway host such as a CI runner: it changes ~/.ssh, iptables and
-# the kernel's NVMe target.
+# memory and 4 processors for two workers. Run it only on a throwaway host such as a CI runner: it changes
+# ~/.ssh, iptables and the kernel's NVMe target.
 set -euo pipefail
 
 VERSION=${VIRTAX_VERSION:-0.1.28}
 OUT=${OUT:-$HOME/drain-test}
 WORK=${WORK:-/mnt/drain-test}
+WORKER_COUNT=${WORKER_COUNT:-2}
 WORKER_MEMORY=${WORKER_MEMORY:-6G}
 WORKER_CPUS=${WORKER_CPUS:-2}
+BOOT_DELAY=${BOOT_DELAY:-0}
 POOL_SIZE=${POOL_SIZE:-256G}
 IMAGE_URL=${IMAGE_URL:-https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-amd64.img}
 RELEASES=https://storage.googleapis.com/virtax-releases
+RELEASE_DIR=${RELEASE_DIR:-}
+MIRROR_PORT=${MIRROR_PORT:-18480}
 
 NET=10.10.0
 HOST_IP=$NET.1
 SUBSYSTEM=nqn.2026-12.dev.drain-test:pool
-WORKERS=(worker-0 worker-1)
 
 mkdir -p "$OUT"
 LOG=$OUT/cluster.log
@@ -35,9 +47,23 @@ say() { echo "[$(stamp)] $*"; }
 die() { say "FAIL: $*"; exit 1; }
 START=$(date +%s)
 
+# One address, MAC and tap per worker, numbered in the last digit: so at most nine.
+case "$WORKER_COUNT" in [1-9]) ;; *) die "WORKER_COUNT must be 1 to 9, not '$WORKER_COUNT'" ;; esac
+case "$BOOT_DELAY" in ''|*[!0-9]*) die "BOOT_DELAY must be whole seconds, not '$BOOT_DELAY'" ;; esac
+WORKERS=()
+for ((i = 0; i < WORKER_COUNT; i++)); do WORKERS+=("worker-$i"); done
+
 # ---------------------------------------------------------------- host checks
-say "virtax $VERSION, workers ${WORKER_CPUS} CPUs / $WORKER_MEMORY each"
+say "virtax $VERSION, $WORKER_COUNT workers of ${WORKER_CPUS} CPUs / $WORKER_MEMORY each, boot delay ${BOOT_DELAY} s"
 say "host: $(nproc) CPUs, $(free -g | awk '/^Mem:/ {print $2}') GiB, kernel $(uname -r)"
+case "$WORKER_MEMORY" in
+  *[Gg]) worker_mib=$(( ${WORKER_MEMORY%[Gg]} * 1024 )) ;;
+  *[Mm]) worker_mib=${WORKER_MEMORY%[Mm]} ;;
+  *) die "WORKER_MEMORY must end in G or M, not '$WORKER_MEMORY'" ;;
+esac
+host_mib=$(free -m | awk '/^Mem:/ {print $2}')
+(( worker_mib * WORKER_COUNT < host_mib )) ||
+  die "$WORKER_COUNT workers of $WORKER_MEMORY need more than this host's $host_mib MiB"
 [ -e /dev/kvm ] || die "no /dev/kvm on this host"
 sudo chmod 666 /dev/kvm
 nested=$(cat /sys/module/kvm_amd/parameters/nested 2>/dev/null || cat /sys/module/kvm_intel/parameters/nested 2>/dev/null || echo unknown)
@@ -65,7 +91,7 @@ UPLINK=$(ip -o -4 route show to default | awk '{print $5; exit}')
 sudo ip link add br-drain type bridge 2>/dev/null || true
 sudo ip addr replace "$HOST_IP/24" dev br-drain
 sudo ip link set br-drain up
-for i in 0 1; do
+for i in "${!WORKERS[@]}"; do
   sudo ip tuntap add dev "tap-drain$i" mode tap user "$(id -un)" 2>/dev/null || true
   sudo ip link set "tap-drain$i" master br-drain
   sudo ip link set "tap-drain$i" up
@@ -76,6 +102,20 @@ sudo iptables -t nat -C POSTROUTING -s "$NET.0/24" -o "$UPLINK" -j MASQUERADE 2>
 # Docker on the runner sets FORWARD to DROP; let the bridge's traffic through.
 sudo iptables -C FORWARD -i br-drain -j ACCEPT 2>/dev/null || sudo iptables -I FORWARD -i br-drain -j ACCEPT
 sudo iptables -C FORWARD -o br-drain -j ACCEPT 2>/dev/null || sudo iptables -I FORWARD -o br-drain -j ACCEPT
+
+# ---------------------------------------------------------------- the release: the bucket, or RELEASE_DIR served here
+if [ -n "$RELEASE_DIR" ]; then
+  [ -s "$RELEASE_DIR/releases/$VERSION/SHA256SUMS" ] || die "RELEASE_DIR $RELEASE_DIR has no releases/$VERSION/SHA256SUMS"
+  RELEASE_URL=http://$HOST_IP:$MIRROR_PORT
+  say "release: $RELEASE_DIR served at $RELEASE_URL"
+  nohup python3 -m http.server "$MIRROR_PORT" --bind "$HOST_IP" --directory "$RELEASE_DIR" \
+    > "$OUT/mirror.log" 2>&1 < /dev/null &
+  echo $! > "$OUT/mirror.pid"
+  for _ in $(seq 30); do curl -fsS -o /dev/null "$RELEASE_URL/releases/$VERSION/SHA256SUMS" && break; sleep 1; done
+  curl -fsS -o /dev/null "$RELEASE_URL/releases/$VERSION/SHA256SUMS" || die "the release isn't served at $RELEASE_URL"
+else
+  RELEASE_URL=$RELEASES
+fi
 
 # ---------------------------------------------------------------- the pool: one NVMe over TCP namespace
 # A sparse file, so it takes only the space that is written. The kernel's nvmet target serves it on the bridge.
@@ -119,7 +159,7 @@ ssh -o BatchMode=yes "$(id -un)@$HOST_IP" 'sudo -n true' || die "this host can't
 say "downloading the Ubuntu 26.04 cloud image"
 [ -f "$WORK/base.img" ] || curl -fsSL --retry 3 -o "$WORK/base.img" "$IMAGE_URL"
 
-for i in 0 1; do
+for i in "${!WORKERS[@]}"; do
   name=${WORKERS[$i]}
   ip=$NET.2$i
   mac=52:54:00:d7:00:2$i
@@ -150,19 +190,22 @@ ethernets:
 EOF
   cloud-localds --network-config="$dir/network-config" "$dir/seed.img" "$dir/user-data"
   # power-on.sh starts the worker, here and again after run.sh powers it off. Each boot gets its own serial log.
+  # It waits BOOT_DELAY seconds first (this run's, unless its caller gives one): a physical server's firmware
+  # start, which this virtual one would otherwise skip.
   cat > "$dir/power-on.sh" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
+sleep "\${BOOT_DELAY:-$BOOT_DELAY}"
 exec qemu-system-x86_64 -name "$name" -machine q35,accel=kvm -cpu host -smp "$WORKER_CPUS" -m "$WORKER_MEMORY" \\
   -drive "file=$dir/disk.qcow2,if=virtio,cache=unsafe" -drive "file=$dir/seed.img,if=virtio,format=raw" \\
   -netdev "tap,id=n0,ifname=tap-drain$i,script=no,downscript=no" -device "virtio-net-pci,netdev=n0,mac=$mac" \\
   -display none -serial "file:$OUT/$name-serial-\$(date +%s).log" -daemonize -pidfile "$dir/qemu.pid"
 EOF
-  bash "$dir/power-on.sh"
+  BOOT_DELAY=0 bash "$dir/power-on.sh"
   say "$name started at $ip (pid $(cat "$dir/qemu.pid"))"
 done
 
-for i in 0 1; do
+for i in "${!WORKERS[@]}"; do
   ip=$NET.2$i
   for _ in $(seq 120); do ssh -o BatchMode=yes "ubuntu@$ip" true 2>/dev/null && break; sleep 2; done
   ssh-keyscan -q -t ed25519 "$ip" >> ~/.ssh/known_hosts 2>/dev/null || true
@@ -191,13 +234,14 @@ nguid = "$NGUID"
 
 [release]
 version = "$VERSION"
+$([ -z "$RELEASE_DIR" ] || echo "url = \"$RELEASE_URL\"")
 
 [[control]]
 name = "ctl-0"
 ssh = "$(id -un)@$HOST_IP"
 at = "$HOST_IP"
 EOF
-for i in 0 1; do
+for i in "${!WORKERS[@]}"; do
   cat >> "$CLUSTER/cluster.toml" <<EOF
 
 [[worker]]
@@ -214,9 +258,9 @@ cat "$CLUSTER/cluster.toml"
 
 # ---------------------------------------------------------------- install, checked against the release's SHA256SUMS
 cd "$CLUSTER"
-say "downloading virtax-install $VERSION"
-curl -fsSLO --retry 3 "$RELEASES/releases/$VERSION/virtax-install-linux-x86_64"
-curl -fsSLO --retry 3 "$RELEASES/releases/$VERSION/SHA256SUMS"
+say "downloading virtax-install $VERSION from $RELEASE_URL"
+curl -fsSLO --retry 3 "$RELEASE_URL/releases/$VERSION/virtax-install-linux-x86_64"
+curl -fsSLO --retry 3 "$RELEASE_URL/releases/$VERSION/SHA256SUMS"
 grep ' virtax-install-linux-x86_64$' SHA256SUMS | sha256sum -c -
 chmod +x virtax-install-linux-x86_64 && mv virtax-install-linux-x86_64 virtax-install
 
@@ -227,13 +271,14 @@ say "up"
 ./virtax-install up cluster.toml
 say "virtax up in $(( $(date +%s) - UP )) s"
 
-curl -fsSL --retry 3 "$RELEASES/install-vx.sh" | VIRTAX_VERSION=$VERSION sh
+curl -fsSL --retry 3 "$RELEASES/install-vx.sh" | VIRTAX_BASE_URL=$RELEASE_URL VIRTAX_VERSION=$VERSION sh
 cat > "$OUT/env.sh" <<EOF
 export PATH="\$HOME/.local/bin:\$PATH"
 export VIRTAX_API=$HOST_IP
 export VIRTAX_API_KEY="\$(cat $CLUSTER/.virtax-state/api-key)"
 export DRAIN_NET=$NET
 export DRAIN_WORK=$WORK
+export DRAIN_WORKERS="${WORKERS[*]}"
 EOF
 # shellcheck source=/dev/null
 . "$OUT/env.sh"

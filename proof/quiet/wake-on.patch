@@ -1,0 +1,462 @@
+diff --git a/cli/src/machine.rs b/cli/src/machine.rs
+index f81a31a..0caf1f5 100644
+--- a/cli/src/machine.rs
++++ b/cli/src/machine.rs
+@@ -49,7 +49,7 @@ pub enum Machine {
+     )]
+     Hibernate(Lifecycled),
+     #[command(about = "Wake a hibernated machine where it left off")]
+-    Wake(Lifecycled),
++    Wake(Woken),
+     #[command(
+         about = "Wait until a machine is in a phase, such as stopped once its command has ended"
+     )]
+@@ -95,13 +95,13 @@ pub enum Machine {
+     Services(GuestServices),
+ }
+ 
+-#[derive(Clone, Copy, Debug)]
++#[derive(Clone, Debug)]
+ enum Lifecycle {
+     Start,
+     Pause,
+     Resume,
+     Hibernate,
+-    Wake,
++    Wake(Option<String>),
+ }
+ 
+ impl Machine {
+@@ -117,7 +117,7 @@ impl Machine {
+             Self::Pause(id) => lifecycle(Lifecycle::Pause, id, cx).await,
+             Self::Resume(id) => lifecycle(Lifecycle::Resume, id, cx).await,
+             Self::Hibernate(id) => lifecycle(Lifecycle::Hibernate, id, cx).await,
+-            Self::Wake(id) => lifecycle(Lifecycle::Wake, id, cx).await,
++            Self::Wake(woken) => lifecycle(Lifecycle::Wake(woken.on), woken.machine, cx).await,
+             Self::Wait(command) => command.run(cx).await,
+             Self::Capture(command) => command.run(cx).await,
+             Self::Move(command) => command.run(cx).await,
+@@ -797,6 +797,18 @@ pub struct Lifecycled {
+     pub waits: Waits,
+ }
+ 
++#[derive(Args)]
++pub struct Woken {
++    #[command(flatten)]
++    pub machine: Lifecycled,
++    #[arg(
++        long,
++        help = "the worker; the one the cluster picks, unless given",
++        add = completion::thing(Thing::Node)
++    )]
++    pub on: Option<String>,
++}
++
+ async fn lifecycle(lifecycle: Lifecycle, id: Lifecycled, cx: &mut Cx) -> Ran {
+     let client = cx.client().await?.clone();
+     let following = match id.waits.wait {
+@@ -809,7 +821,8 @@ async fn lifecycle(lifecycle: Lifecycle, id: Lifecycled, cx: &mut Cx) -> Ran {
+         Lifecycle::Pause => ("Pausing", machine.pause()),
+         Lifecycle::Resume => ("Resuming", machine.resume()),
+         Lifecycle::Hibernate => ("Hibernating", machine.hibernate()),
+-        Lifecycle::Wake => ("Waking", machine.wake()),
++        Lifecycle::Wake(None) => ("Waking", machine.wake()),
++        Lifecycle::Wake(Some(worker)) => ("Waking", machine.wake_on(worker)),
+     };
+     let wanted = asked.await?;
+     match following {
+diff --git a/cli/tests/machine.rs b/cli/tests/machine.rs
+index 417526a..4dbc4b8 100644
+--- a/cli/tests/machine.rs
++++ b/cli/tests/machine.rs
+@@ -583,8 +583,13 @@ impl m::machine_server::Machine for Fake {
+     }
+ 
+     async fn wake(&self, request: Request<m::WakeRequest>) -> Result<Response<Wanted>, Status> {
++        let request = request.into_inner();
++        note(
++            &ORDER,
++            format!("wake {} on {}", request.machine, request.on.as_deref().unwrap_or("-")),
++        );
+         Ok(Response::new(Wanted {
+-            machine: request.into_inner().machine,
++            machine: request.machine,
+             wanted: model::Phase::Running.into(),
+             gently: None,
+         }))
+@@ -2287,6 +2292,24 @@ async fn get_says_what_was_last_called_off() {
+     assert!(!text(&output.stdout).contains("Called off"));
+ }
+ 
++#[tokio::test(flavor = "multi_thread")]
++async fn wake_on_a_worker_asks_for_that_worker_and_without_one_for_none() {
++    let api = serve(89).await;
++    let output = vx(api, &["machine", "wake", "m-on", "--on", "worker-2"], b"").await;
++    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
++    let output = vx(api, &["machine", "wake", "m-anywhere"], b"").await;
++    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
++    assert!(has(&ORDER, "wake m-on on worker-2"));
++    assert!(has(&ORDER, "wake m-anywhere on -"));
++}
++
++#[test]
++fn wake_says_it_can_be_given_a_worker() {
++    let output = offline(&["machine", "wake", "--help"]);
++    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
++    assert!(text(&output.stdout).contains("--on <ON>"), "{}", text(&output.stdout));
++}
++
+ #[tokio::test(flavor = "multi_thread")]
+ async fn hibernate_waits_for_the_machines_own_event_followed_from_before_it_asks() {
+     let api = serve(52).await;
+diff --git a/control/api/proto/virtax/control/machine.proto b/control/api/proto/virtax/control/machine.proto
+index c4bcde0..5d2eb8b 100644
+--- a/control/api/proto/virtax/control/machine.proto
++++ b/control/api/proto/virtax/control/machine.proto
+@@ -99,6 +99,8 @@ message HibernateRequest {
+ 
+ message WakeRequest {
+   string machine = 1;
++  // The worker to wake it on; the one the cluster picks, unless given.
++  optional string on = 2;
+ }
+ 
+ message NotBuilt {
+diff --git a/control/bin/examples/mixed.rs b/control/bin/examples/mixed.rs
+index a840a5a..c474fe8 100644
+--- a/control/bin/examples/mixed.rs
++++ b/control/bin/examples/mixed.rs
+@@ -630,6 +630,7 @@ async fn hibernated_and_woken(driving: &mut Driving, id: &str, arm: &str) -> Res
+         .machines
+         .wake(machine::WakeRequest {
+             machine: String::from(id),
++            on: None,
+         })
+         .await?;
+     let woken = driving.runs(id).await?;
+diff --git a/control/bin/src/given.rs b/control/bin/src/given.rs
+index 3ff72de..f7b58ec 100644
+--- a/control/bin/src/given.rs
++++ b/control/bin/src/given.rs
+@@ -216,7 +216,6 @@ ids! {
+     machine::PauseRequest => machine;
+     machine::ResumeRequest => machine;
+     machine::HibernateRequest => machine;
+-    machine::WakeRequest => machine;
+     machine::CaptureRequest => machine;
+     machine::BackRequest => machine;
+     machine::MovingRequest => machine;
+@@ -301,6 +300,13 @@ impl Given for machine::ListRequest {
+     }
+ }
+ 
++impl Given for machine::WakeRequest {
++    fn given(&self) -> Result<(), Status> {
++        filled(&self.machine, &of("machine"))?;
++        some_filled(self.on.as_ref(), &of("on"))
++    }
++}
++
+ impl Given for machine::MoveRequest {
+     fn given(&self) -> Result<(), Status> {
+         filled(&self.machine, &of("machine"))?;
+diff --git a/control/bin/src/machine.rs b/control/bin/src/machine.rs
+index f9c97af..bf39ff4 100644
+--- a/control/bin/src/machine.rs
++++ b/control/bin/src/machine.rs
+@@ -308,6 +308,33 @@ pub(crate) async fn moved(agrees: &impl Agrees, request: MoveRequest) -> Result<
+         })
+ }
+ 
++/// A wake as the cluster decides it, on the worker named when one is: the
++/// cluster places it there only while that worker takes machines, and
++/// refuses it otherwise, as it does a move to that worker.
++pub(crate) async fn woken(agrees: &impl Agrees, request: WakeRequest) -> Result<Wanted, Status> {
++    machine_not_lost(&agrees.state(), &request.machine)?;
++    let woken = request.machine.clone();
++    let on = request.on.unwrap_or_default();
++    let target = on.clone();
++    agrees
++        .propose(Change::WakeMachine(WakeMachine {
++            machine: request.machine,
++            on,
++        }))
++        .await
++        .map_err(|status| {
++            let state = agrees.state();
++            let asked = crate::no_room::Asked {
++                named: (!target.is_empty()).then_some(target.as_str()),
++                ..crate::no_room::Asked::of_machine(&state, &woken)
++            };
++            match target.is_empty() {
++                true => crate::no_room::said_of(&state, status, asked),
++                false => crate::no_room::said_of_named(&state, status, asked),
++            }
++        })
++}
++
+ /// A start as the cluster decides it, refused before anything is proposed
+ /// while a secret or a store the machine's environment names is gone in this
+ /// node's copy ([`virtax_cluster::apply::start_secrets_refused`]): below the
+@@ -754,23 +781,7 @@ impl Service for Api {
+ 
+     async fn wake(&self, request: Request<WakeRequest>) -> Result<Response<Wanted>, Status> {
+         crate::given::Given::given(request.get_ref())?;
+-        let machine = request.into_inner().machine;
+-        machine_not_lost(&self.state(), &machine)?;
+-        let woken = machine.clone();
+-        self.propose(Change::WakeMachine(WakeMachine {
+-            machine,
+-            on: String::new(),
+-        }))
+-        .await
+-        .map(Response::new)
+-        .map_err(|status| {
+-            let state = self.state();
+-            crate::no_room::said_of(
+-                &state,
+-                status,
+-                crate::no_room::Asked::of_machine(&state, &woken),
+-            )
+-        })
++        woken(self, request.into_inner()).await.map(Response::new)
+     }
+ 
+     async fn capture(&self, request: Request<CaptureRequest>) -> Result<Response<Point>, Status> {
+@@ -1032,6 +1043,8 @@ pub(crate) fn judged(heard: crate::reach::Heard, silent: bool) -> Back {
+ #[cfg(test)]
+ mod arriving_tests;
+ #[cfg(test)]
++mod woken_tests;
++#[cfg(test)]
+ mod back_tests;
+ #[cfg(test)]
+ mod not_arriving_tests;
+diff --git a/control/bin/src/machine/woken_tests.rs b/control/bin/src/machine/woken_tests.rs
+new file mode 100644
+index 0000000..0bec206
+--- /dev/null
++++ b/control/bin/src/machine/woken_tests.rs
+@@ -0,0 +1,102 @@
++use virtax_cluster::proto::{self, Member, Membership, Placed, Placement, Worker, learner};
++use virtax_cluster::state::{Machines, Members, State};
++use virtax_control_api::machine::WakeRequest;
++use virtax_machine::proto::Phase;
++
++use super::woken;
++use crate::api::lagging::Lagging;
++use crate::failure;
++
++fn worker(name: &str, placement: Placement) -> Member {
++    let mut member = Member {
++        node: Some(proto::Learner {
++            kind: Some(learner::Kind::Worker(Worker {
++                name: name.to_owned(),
++                at: String::new(),
++            })),
++        }),
++        ..Default::default()
++    };
++    member.set_membership(Membership::Serving);
++    member.set_placement(placement);
++    member
++}
++
++/// A machine hibernated on no worker, with w1 taking machines and w2 as
++/// `w2` says, at the sixteenth rules.
++fn hibernated(w2: Placement) -> State {
++    let mut state = crate::machines_held::with(
++        proto::State {
++            rules: 16,
++            ..Default::default()
++        },
++        vec![Placed {
++            id: "mch_h".to_owned(),
++            phase: Phase::Hibernated as i32,
++            wanted: Phase::Hibernated as i32,
++            ..Default::default()
++        }],
++    );
++    for member in [worker("w1", Placement::Included), worker("w2", w2)] {
++        let Ok(_) = state.put::<Members>(member);
++    }
++    state
++}
++
++fn wake(on: Option<&str>) -> WakeRequest {
++    WakeRequest {
++        machine: "mch_h".to_owned(),
++        on: on.map(str::to_owned),
++    }
++}
++
++fn on(node: &Lagging) -> Option<String> {
++    node.leader
++        .lock()
++        .expect("leader")
++        .table::<Machines>()
++        .get(&"mch_h".to_owned())
++        .and_then(|machine| machine.on.clone())
++}
++
++#[tokio::test]
++async fn a_wake_on_a_worker_named_is_placed_on_that_worker() {
++    let node = Lagging::level(hibernated(Placement::Included));
++    let wanted = woken(&node, wake(Some("w2"))).await.expect("woken");
++    assert_eq!(wanted.wanted, Phase::Running as i32);
++    assert_eq!(on(&node).as_deref(), Some("w2"));
++}
++
++#[tokio::test]
++async fn a_wake_on_a_worker_excluded_is_refused_and_the_machine_stays_hibernated() {
++    let node = Lagging::level(hibernated(Placement::Excluded));
++    let before = node.leader.lock().expect("leader").clone();
++    let refused = woken(&node, wake(Some("w2"))).await.expect_err("refused");
++    assert_eq!(
++        failure::detail_name(&refused).as_deref(),
++        Some("virtax.machine.NoRoom"),
++        "{refused:?}"
++    );
++    assert!(
++        *node.leader.lock().expect("leader") == before,
++        "nothing was placed"
++    );
++}
++
++#[tokio::test]
++async fn a_wake_on_a_worker_the_cluster_does_not_have_is_refused() {
++    let node = Lagging::level(hibernated(Placement::Included));
++    let refused = woken(&node, wake(Some("w9"))).await.expect_err("refused");
++    assert_eq!(
++        failure::detail_name(&refused).as_deref(),
++        Some("virtax.cluster.NoSuchNode"),
++        "{refused:?}"
++    );
++}
++
++#[tokio::test]
++async fn a_wake_on_no_worker_named_goes_where_the_cluster_picks_never_to_one_excluded() {
++    let node = Lagging::level(hibernated(Placement::Excluded));
++    woken(&node, wake(None)).await.expect("woken");
++    assert_eq!(on(&node).as_deref(), Some("w1"));
++}
+diff --git a/control/bin/tests/not_given.rs b/control/bin/tests/not_given.rs
+index cb24757..838db48 100644
+--- a/control/bin/tests/not_given.rs
++++ b/control/bin/tests/not_given.rs
+@@ -441,6 +441,13 @@ async fn machine_requests_name_what_they_leave_out() {
+     case!("machine", m.resume(machine::ResumeRequest::default()));
+     case!("machine", m.hibernate(machine::HibernateRequest::default()));
+     case!("machine", m.wake(machine::WakeRequest::default()));
++    case!(
++        "on",
++        m.wake(machine::WakeRequest {
++            machine: s("mch_x"),
++            on: Some(s("")),
++        })
++    );
+     case!("machine", m.capture(machine::CaptureRequest::default()));
+     case!("machine", m.back(machine::BackRequest::default()));
+     case!("machine", m.moving(machine::MovingRequest::default()));
+diff --git a/sdk/rust/src/machines.rs b/sdk/rust/src/machines.rs
+index d379ede..e810d8a 100644
+--- a/sdk/rust/src/machines.rs
++++ b/sdk/rust/src/machines.rs
+@@ -469,11 +469,21 @@ impl MachineHandle {
+         self.lifecycle(Step::Wake)
+     }
+ 
++    /// Wakes a hibernated machine on the worker named: it carries on where it left off, there. The cluster refuses
++    /// the wake when that worker takes no machines: excluded, draining, held or dead.
++    pub fn wake_on(&self, worker: impl Into<NodeName>) -> Lifecycle {
++        Lifecycle {
++            on: Some(worker.into()),
++            ..self.lifecycle(Step::Wake)
++        }
++    }
++
+     fn lifecycle(&self, step: Step) -> Lifecycle {
+         Lifecycle {
+             client: self.client.clone(),
+             id: self.id.clone(),
+             step,
++            on: None,
+         }
+     }
+ 
+@@ -1198,9 +1208,16 @@ pub struct Lifecycle {
+     client: Client,
+     id: MachineId,
+     step: Step,
++    /// The worker a wake is on, when one was named.
++    on: Option<NodeName>,
+ }
+ 
+-async fn ask(client: &Client, id: MachineId, step: Step) -> Result<crate::Wanted, Error> {
++async fn ask(
++    client: &Client,
++    id: MachineId,
++    step: Step,
++    on: Option<NodeName>,
++) -> Result<crate::Wanted, Error> {
+     let mut machine = client.services.machine.clone();
+     let machine_id: String = id.into();
+     let wanted = match step {
+@@ -1236,6 +1253,7 @@ async fn ask(client: &Client, id: MachineId, step: Step) -> Result<crate::Wanted
+             machine
+                 .wake(api::WakeRequest {
+                     machine: machine_id,
++                    on: on.map(String::from),
+                 })
+                 .await?
+         }
+@@ -1248,20 +1266,21 @@ impl Lifecycle {
+     pub fn wait(self) -> Arriving {
+         let id = self.id.clone();
+         let client = self.client.clone();
++        let on = self.on.clone();
+         Arriving::new(
+             self.client,
+             Some(self.id),
+             Until::Phase(self.step.until()),
+             self.step.doing(),
+             async move {
+-                ask(&client, id.clone(), self.step).await?;
++                ask(&client, id.clone(), self.step, on).await?;
+                 Ok(id)
+             },
+         )
+     }
+ }
+ 
+-sends!(Lifecycle => crate::Wanted, |this| ask(&this.client, this.id, this.step).await);
++sends!(Lifecycle => crate::Wanted, |this| ask(&this.client, this.id, this.step, this.on).await);
+ 
+ /// Asks for a machine to stop: [`MachineHandle::stop`]. `.await` it for the answer, or [`wait`](Self::wait)
+ /// until the machine has stopped.
+diff --git a/sdk/rust/tests/requests.rs b/sdk/rust/tests/requests.rs
+index a52ecf9..693d21c 100644
+--- a/sdk/rust/tests/requests.rs
++++ b/sdk/rust/tests/requests.rs
+@@ -241,6 +241,21 @@ async fn lists_are_narrowed_as_asked() {
+     assert_eq!(networks.matching.unwrap().labels["team"], "a");
+ }
+ 
++#[tokio::test]
++async fn a_wake_sends_the_worker_it_was_given_and_none_when_not() {
++    let (fake, client) = Fake::start().await;
++    fake.state.put(placed("mch_1", model::Phase::Hibernated));
++    client.machine("mch_1").wake_on("worker-2").await.unwrap();
++    fake.state.put(placed("mch_1", model::Phase::Hibernated));
++    client.machine("mch_1").wake().await.unwrap();
++    let [on, anywhere] = fake
++        .asked::<m::WakeRequest>("Machine.Wake")
++        .try_into()
++        .unwrap();
++    assert_eq!(on.on.as_deref(), Some("worker-2"));
++    assert_eq!(anywhere.on, None);
++}
++
+ #[tokio::test]
+ async fn a_machines_operations_send_what_they_were_given() {
+     let (fake, client) = Fake::start().await;
