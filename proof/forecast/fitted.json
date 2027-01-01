@@ -1,0 +1,4523 @@
+{
+ "protocol_sha256": "36edbaacf0eb0f9f2bbe8a1a51d31fa50f97ccdceb898b106454a9820c74e15a",
+ "slice_sha256": "3ad7cb6a4b8effa68d8bf08379387bc1f1e22d548832b8debf748f1b33bb92d3",
+ "apps": 48,
+ "workers": 13,
+ "boot": 30,
+ "replayed": "days 1 to 7",
+ "counted": "days 2 to 7",
+ "arms": {
+  "always on": {
+   "setting": {},
+   "qualified": true,
+   "metrics": {
+    "wakes": 11368,
+    "waited": 0,
+    "wait_total": 0,
+    "wait_max": 0,
+    "over_budget": 0,
+    "unfinished": 0,
+    "off_seconds": 0,
+    "worker_seconds": 6739200,
+    "power_ons": 0,
+    "boot_max": null
+   }
+  },
+  "reactive": {
+   "setting": {
+    "margin": 1.0,
+    "window": 3600,
+    "hold": 1
+   },
+   "qualified": true,
+   "metrics": {
+    "wakes": 11368,
+    "waited": 44,
+    "wait_total": 1760,
+    "wait_max": 40,
+    "over_budget": 0,
+    "unfinished": 0,
+    "off_seconds": 2360540,
+    "worker_seconds": 6739200,
+    "power_ons": 33,
+    "boot_max": 40.0
+   }
+  },
+  "yesterday": {
+   "setting": {
+    "margin": 1.1,
+    "lead": 1,
+    "hold": 1
+   },
+   "qualified": true,
+   "metrics": {
+    "wakes": 11368,
+    "waited": 21,
+    "wait_total": 840,
+    "wait_max": 40,
+    "over_budget": 0,
+    "unfinished": 0,
+    "off_seconds": 3106270,
+    "worker_seconds": 6739200,
+    "power_ons": 2152,
+    "boot_max": 40.0
+   }
+  },
+  "ahead": {
+   "setting": {
+    "margin": 1.0,
+    "window": 1800,
+    "lead": 1,
+    "hold": 1
+   },
+   "qualified": true,
+   "metrics": {
+    "wakes": 11368,
+    "waited": 97,
+    "wait_total": 3880,
+    "wait_max": 40,
+    "over_budget": 0,
+    "unfinished": 0,
+    "off_seconds": 2620870,
+    "worker_seconds": 6739200,
+    "power_ons": 311,
+    "boot_max": 40.0
+   }
+  }
+ },
+ "tried": {
+  "always on": [
+   {
+    "setting": {},
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 0,
+     "worker_seconds": 6739200,
+     "power_ons": 0,
+     "boot_max": null
+    }
+   }
+  ],
+  "reactive": [
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 600,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1002,
+     "wait_total": 40080,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 3043550,
+     "worker_seconds": 6739200,
+     "power_ons": 463,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 600,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1002,
+     "wait_total": 40080,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 3043550,
+     "worker_seconds": 6739200,
+     "power_ons": 463,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 600,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1002,
+     "wait_total": 40080,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 3043550,
+     "worker_seconds": 6739200,
+     "power_ons": 463,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 1800,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 490,
+     "wait_total": 19600,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2655820,
+     "worker_seconds": 6739200,
+     "power_ons": 237,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 1800,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 490,
+     "wait_total": 19600,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2655820,
+     "worker_seconds": 6739200,
+     "power_ons": 237,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 1800,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 490,
+     "wait_total": 19600,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2655820,
+     "worker_seconds": 6739200,
+     "power_ons": 237,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 3600,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 44,
+     "wait_total": 1760,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2360540,
+     "worker_seconds": 6739200,
+     "power_ons": 33,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 3600,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 44,
+     "wait_total": 1760,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2360540,
+     "worker_seconds": 6739200,
+     "power_ons": 33,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 3600,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 44,
+     "wait_total": 1760,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2360540,
+     "worker_seconds": 6739200,
+     "power_ons": 33,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 600,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 332,
+     "wait_total": 13280,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2635490,
+     "worker_seconds": 6739200,
+     "power_ons": 498,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 600,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 332,
+     "wait_total": 13280,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2635490,
+     "worker_seconds": 6739200,
+     "power_ons": 498,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 600,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 332,
+     "wait_total": 13280,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2635490,
+     "worker_seconds": 6739200,
+     "power_ons": 498,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 1800,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 98,
+     "wait_total": 3920,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2222820,
+     "worker_seconds": 6739200,
+     "power_ons": 271,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 1800,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 98,
+     "wait_total": 3920,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2222820,
+     "worker_seconds": 6739200,
+     "power_ons": 271,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 1800,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 98,
+     "wait_total": 3920,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2222820,
+     "worker_seconds": 6739200,
+     "power_ons": 271,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 3600,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1879410,
+     "worker_seconds": 6739200,
+     "power_ons": 44,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 3600,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1879410,
+     "worker_seconds": 6739200,
+     "power_ons": 44,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 3600,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1879410,
+     "worker_seconds": 6739200,
+     "power_ons": 44,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 600,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 151,
+     "wait_total": 6040,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2301150,
+     "worker_seconds": 6739200,
+     "power_ons": 565,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 600,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 151,
+     "wait_total": 6040,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2301150,
+     "worker_seconds": 6739200,
+     "power_ons": 565,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 600,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 151,
+     "wait_total": 6040,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2301150,
+     "worker_seconds": 6739200,
+     "power_ons": 565,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 1800,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 11,
+     "wait_total": 440,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1839830,
+     "worker_seconds": 6739200,
+     "power_ons": 290,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 1800,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 11,
+     "wait_total": 440,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1839830,
+     "worker_seconds": 6739200,
+     "power_ons": 290,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 1800,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 11,
+     "wait_total": 440,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1839830,
+     "worker_seconds": 6739200,
+     "power_ons": 290,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 3600,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1474090,
+     "worker_seconds": 6739200,
+     "power_ons": 44,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 3600,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1474090,
+     "worker_seconds": 6739200,
+     "power_ons": 44,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 3600,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1474090,
+     "worker_seconds": 6739200,
+     "power_ons": 44,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 600,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 7,
+     "wait_total": 280,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1572350,
+     "worker_seconds": 6739200,
+     "power_ons": 636,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 600,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 7,
+     "wait_total": 280,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1572350,
+     "worker_seconds": 6739200,
+     "power_ons": 636,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 600,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 7,
+     "wait_total": 280,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1572350,
+     "worker_seconds": 6739200,
+     "power_ons": 636,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 1800,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1058180,
+     "worker_seconds": 6739200,
+     "power_ons": 317,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 1800,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1058180,
+     "worker_seconds": 6739200,
+     "power_ons": 317,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 1800,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1058180,
+     "worker_seconds": 6739200,
+     "power_ons": 317,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 3600,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 661150,
+     "worker_seconds": 6739200,
+     "power_ons": 45,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 3600,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 661150,
+     "worker_seconds": 6739200,
+     "power_ons": 45,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 3600,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 661150,
+     "worker_seconds": 6739200,
+     "power_ons": 45,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 600,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1026010,
+     "worker_seconds": 6739200,
+     "power_ons": 643,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 600,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1026010,
+     "worker_seconds": 6739200,
+     "power_ons": 643,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 600,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1026010,
+     "worker_seconds": 6739200,
+     "power_ons": 643,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 1800,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 523800,
+     "worker_seconds": 6739200,
+     "power_ons": 298,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 1800,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 523800,
+     "worker_seconds": 6739200,
+     "power_ons": 298,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 1800,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 523800,
+     "worker_seconds": 6739200,
+     "power_ons": 298,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 3600,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 165140,
+     "worker_seconds": 6739200,
+     "power_ons": 26,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 3600,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 165140,
+     "worker_seconds": 6739200,
+     "power_ons": 26,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 3600,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 165140,
+     "worker_seconds": 6739200,
+     "power_ons": 26,
+     "boot_max": 40.0
+    }
+   }
+  ],
+  "yesterday": [
+   {
+    "setting": {
+     "margin": 1.0,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 609,
+     "wait_total": 24360,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 3479560,
+     "worker_seconds": 6739200,
+     "power_ons": 2026,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 609,
+     "wait_total": 24360,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 3478620,
+     "worker_seconds": 6739200,
+     "power_ons": 1938,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 559,
+     "wait_total": 22360,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 3458440,
+     "worker_seconds": 6739200,
+     "power_ons": 1710,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 609,
+     "wait_total": 21200,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 3416200,
+     "worker_seconds": 6739200,
+     "power_ons": 1938,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 565,
+     "wait_total": 20060,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 3408560,
+     "worker_seconds": 6739200,
+     "power_ons": 1760,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 414,
+     "wait_total": 15640,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 3229280,
+     "worker_seconds": 6739200,
+     "power_ons": 764,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 369,
+     "wait_total": 14760,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 3291320,
+     "worker_seconds": 6739200,
+     "power_ons": 1760,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 330,
+     "wait_total": 13200,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 3194600,
+     "worker_seconds": 6739200,
+     "power_ons": 801,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 255,
+     "wait_total": 10200,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 3117480,
+     "worker_seconds": 6739200,
+     "power_ons": 535,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 21,
+     "wait_total": 840,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 3106270,
+     "worker_seconds": 6739200,
+     "power_ons": 2152,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 21,
+     "wait_total": 840,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 3105450,
+     "worker_seconds": 6739200,
+     "power_ons": 2070,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 21,
+     "wait_total": 840,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 3085480,
+     "worker_seconds": 6739200,
+     "power_ons": 1860,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 21,
+     "wait_total": 720,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 3036910,
+     "worker_seconds": 6739200,
+     "power_ons": 2070,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 21,
+     "wait_total": 720,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 3029480,
+     "worker_seconds": 6739200,
+     "power_ons": 1914,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 17,
+     "wait_total": 640,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2824680,
+     "worker_seconds": 6739200,
+     "power_ons": 786,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 13,
+     "wait_total": 520,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2898760,
+     "worker_seconds": 6739200,
+     "power_ons": 1914,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 13,
+     "wait_total": 520,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2787270,
+     "worker_seconds": 6739200,
+     "power_ons": 815,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 5,
+     "wait_total": 200,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2709390,
+     "worker_seconds": 6739200,
+     "power_ons": 557,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 4,
+     "wait_total": 160,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2819070,
+     "worker_seconds": 6739200,
+     "power_ons": 2436,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 4,
+     "wait_total": 160,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2817910,
+     "worker_seconds": 6739200,
+     "power_ons": 2329,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 4,
+     "wait_total": 160,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2793020,
+     "worker_seconds": 6739200,
+     "power_ons": 2052,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 4,
+     "wait_total": 100,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2742870,
+     "worker_seconds": 6739200,
+     "power_ons": 2329,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 4,
+     "wait_total": 100,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2733510,
+     "worker_seconds": 6739200,
+     "power_ons": 2113,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2518170,
+     "worker_seconds": 6739200,
+     "power_ons": 914,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2593590,
+     "worker_seconds": 6739200,
+     "power_ons": 2113,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2478010,
+     "worker_seconds": 6739200,
+     "power_ons": 958,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2388050,
+     "worker_seconds": 6739200,
+     "power_ons": 644,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2184900,
+     "worker_seconds": 6739200,
+     "power_ons": 2866,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2183490,
+     "worker_seconds": 6739200,
+     "power_ons": 2737,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2158340,
+     "worker_seconds": 6739200,
+     "power_ons": 2446,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2094030,
+     "worker_seconds": 6739200,
+     "power_ons": 2737,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2084920,
+     "worker_seconds": 6739200,
+     "power_ons": 2512,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1821380,
+     "worker_seconds": 6739200,
+     "power_ons": 1040,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1914560,
+     "worker_seconds": 6739200,
+     "power_ons": 2512,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1772550,
+     "worker_seconds": 6739200,
+     "power_ons": 1081,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1659670,
+     "worker_seconds": 6739200,
+     "power_ons": 699,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1671830,
+     "worker_seconds": 6739200,
+     "power_ons": 3036,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1670210,
+     "worker_seconds": 6739200,
+     "power_ons": 2892,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1640490,
+     "worker_seconds": 6739200,
+     "power_ons": 2561,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1574870,
+     "worker_seconds": 6739200,
+     "power_ons": 2892,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1564090,
+     "worker_seconds": 6739200,
+     "power_ons": 2641,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1282500,
+     "worker_seconds": 6739200,
+     "power_ons": 1050,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1383770,
+     "worker_seconds": 6739200,
+     "power_ons": 2641,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1233100,
+     "worker_seconds": 6739200,
+     "power_ons": 1092,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1115910,
+     "worker_seconds": 6739200,
+     "power_ons": 692,
+     "boot_max": 40.0
+    }
+   }
+  ],
+  "ahead": [
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 600,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 181,
+     "wait_total": 7240,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2968330,
+     "worker_seconds": 6739200,
+     "power_ons": 603,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 600,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 181,
+     "wait_total": 7240,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2967920,
+     "worker_seconds": 6739200,
+     "power_ons": 562,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 600,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 171,
+     "wait_total": 6840,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2961670,
+     "worker_seconds": 6739200,
+     "power_ons": 489,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 600,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 181,
+     "wait_total": 6520,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2950340,
+     "worker_seconds": 6739200,
+     "power_ons": 562,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 600,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 178,
+     "wait_total": 6460,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2948700,
+     "worker_seconds": 6739200,
+     "power_ons": 510,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 600,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 167,
+     "wait_total": 6160,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2936170,
+     "worker_seconds": 6739200,
+     "power_ons": 432,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 600,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 129,
+     "wait_total": 5160,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2916260,
+     "worker_seconds": 6739200,
+     "power_ons": 510,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 600,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 129,
+     "wait_total": 5160,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2910030,
+     "worker_seconds": 6739200,
+     "power_ons": 433,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 600,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 116,
+     "wait_total": 4640,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2886720,
+     "worker_seconds": 6739200,
+     "power_ons": 364,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 1800,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 97,
+     "wait_total": 3880,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2620870,
+     "worker_seconds": 6739200,
+     "power_ons": 311,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 1800,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 97,
+     "wait_total": 3880,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2620770,
+     "worker_seconds": 6739200,
+     "power_ons": 301,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 1800,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 95,
+     "wait_total": 3800,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2620130,
+     "worker_seconds": 6739200,
+     "power_ons": 293,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 1800,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 97,
+     "wait_total": 3500,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2611290,
+     "worker_seconds": 6739200,
+     "power_ons": 301,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 1800,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 96,
+     "wait_total": 3480,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2611140,
+     "worker_seconds": 6739200,
+     "power_ons": 296,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 1800,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 95,
+     "wait_total": 3440,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2607830,
+     "worker_seconds": 6739200,
+     "power_ons": 278,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 1800,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 66,
+     "wait_total": 2640,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2591700,
+     "worker_seconds": 6739200,
+     "power_ons": 296,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 1800,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 66,
+     "wait_total": 2640,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2589970,
+     "worker_seconds": 6739200,
+     "power_ons": 279,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 1800,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 65,
+     "wait_total": 2600,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2580750,
+     "worker_seconds": 6739200,
+     "power_ons": 249,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 3600,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 19,
+     "wait_total": 760,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2347880,
+     "worker_seconds": 6739200,
+     "power_ons": 63,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 3600,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 19,
+     "wait_total": 760,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2347860,
+     "worker_seconds": 6739200,
+     "power_ons": 61,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 3600,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 19,
+     "wait_total": 760,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2347860,
+     "worker_seconds": 6739200,
+     "power_ons": 61,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 3600,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 19,
+     "wait_total": 720,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2346060,
+     "worker_seconds": 6739200,
+     "power_ons": 61,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 3600,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 19,
+     "wait_total": 720,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2346060,
+     "worker_seconds": 6739200,
+     "power_ons": 61,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 3600,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 19,
+     "wait_total": 720,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2345760,
+     "worker_seconds": 6739200,
+     "power_ons": 59,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 3600,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 16,
+     "wait_total": 640,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2342340,
+     "worker_seconds": 6739200,
+     "power_ons": 61,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 3600,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 16,
+     "wait_total": 640,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2342200,
+     "worker_seconds": 6739200,
+     "power_ons": 59,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.0,
+     "window": 3600,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 16,
+     "wait_total": 640,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2342200,
+     "worker_seconds": 6739200,
+     "power_ons": 59,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 600,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 2,
+     "wait_total": 80,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2553620,
+     "worker_seconds": 6739200,
+     "power_ons": 651,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 600,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 2,
+     "wait_total": 80,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2553040,
+     "worker_seconds": 6739200,
+     "power_ons": 597,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 600,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 2,
+     "wait_total": 80,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2546890,
+     "worker_seconds": 6739200,
+     "power_ons": 528,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 600,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 2,
+     "wait_total": 60,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2534540,
+     "worker_seconds": 6739200,
+     "power_ons": 597,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 600,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 2,
+     "wait_total": 60,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2533040,
+     "worker_seconds": 6739200,
+     "power_ons": 551,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 600,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 2,
+     "wait_total": 60,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2518690,
+     "worker_seconds": 6739200,
+     "power_ons": 461,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 600,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2498400,
+     "worker_seconds": 6739200,
+     "power_ons": 551,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 600,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2491090,
+     "worker_seconds": 6739200,
+     "power_ons": 461,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 600,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2470390,
+     "worker_seconds": 6739200,
+     "power_ons": 393,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 1800,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2182370,
+     "worker_seconds": 6739200,
+     "power_ons": 357,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 1800,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2182300,
+     "worker_seconds": 6739200,
+     "power_ons": 350,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 1800,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2181340,
+     "worker_seconds": 6739200,
+     "power_ons": 340,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 1800,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 20,
+     "wait_max": 20,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2171220,
+     "worker_seconds": 6739200,
+     "power_ons": 350,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 1800,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 20,
+     "wait_max": 20,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2171070,
+     "worker_seconds": 6739200,
+     "power_ons": 345,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 1800,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 20,
+     "wait_max": 20,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2165550,
+     "worker_seconds": 6739200,
+     "power_ons": 315,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 1800,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2148310,
+     "worker_seconds": 6739200,
+     "power_ons": 345,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 1800,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2145370,
+     "worker_seconds": 6739200,
+     "power_ons": 316,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 1800,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2137450,
+     "worker_seconds": 6739200,
+     "power_ons": 290,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 3600,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1865010,
+     "worker_seconds": 6739200,
+     "power_ons": 77,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 3600,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1864990,
+     "worker_seconds": 6739200,
+     "power_ons": 75,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 3600,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1864790,
+     "worker_seconds": 6739200,
+     "power_ons": 73,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 3600,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1862810,
+     "worker_seconds": 6739200,
+     "power_ons": 75,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 3600,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1862780,
+     "worker_seconds": 6739200,
+     "power_ons": 74,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 3600,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1862390,
+     "worker_seconds": 6739200,
+     "power_ons": 71,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 3600,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1858300,
+     "worker_seconds": 6739200,
+     "power_ons": 74,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 3600,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1858150,
+     "worker_seconds": 6739200,
+     "power_ons": 71,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.1,
+     "window": 3600,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1857900,
+     "worker_seconds": 6739200,
+     "power_ons": 70,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 600,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2209780,
+     "worker_seconds": 6739200,
+     "power_ons": 747,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 600,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2209180,
+     "worker_seconds": 6739200,
+     "power_ons": 693,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 600,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2199750,
+     "worker_seconds": 6739200,
+     "power_ons": 591,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 600,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2187540,
+     "worker_seconds": 6739200,
+     "power_ons": 693,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 600,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2185520,
+     "worker_seconds": 6739200,
+     "power_ons": 630,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 600,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2166970,
+     "worker_seconds": 6739200,
+     "power_ons": 510,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 600,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2145760,
+     "worker_seconds": 6739200,
+     "power_ons": 630,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 600,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 1,
+     "wait_total": 40,
+     "wait_max": 40,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2136530,
+     "worker_seconds": 6739200,
+     "power_ons": 510,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 600,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 2111970,
+     "worker_seconds": 6739200,
+     "power_ons": 429,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 1800,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1797680,
+     "worker_seconds": 6739200,
+     "power_ons": 390,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 1800,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1797530,
+     "worker_seconds": 6739200,
+     "power_ons": 375,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 1800,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1796810,
+     "worker_seconds": 6739200,
+     "power_ons": 367,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 1800,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1785750,
+     "worker_seconds": 6739200,
+     "power_ons": 375,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 1800,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1785600,
+     "worker_seconds": 6739200,
+     "power_ons": 370,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 1800,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1779010,
+     "worker_seconds": 6739200,
+     "power_ons": 335,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 1800,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1761560,
+     "worker_seconds": 6739200,
+     "power_ons": 370,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 1800,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1757750,
+     "worker_seconds": 6739200,
+     "power_ons": 336,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 1800,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1752430,
+     "worker_seconds": 6739200,
+     "power_ons": 315,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 3600,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1459500,
+     "worker_seconds": 6739200,
+     "power_ons": 90,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 3600,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1459420,
+     "worker_seconds": 6739200,
+     "power_ons": 82,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 3600,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1459020,
+     "worker_seconds": 6739200,
+     "power_ons": 78,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 3600,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1457020,
+     "worker_seconds": 6739200,
+     "power_ons": 82,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 3600,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1456960,
+     "worker_seconds": 6739200,
+     "power_ons": 80,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 3600,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1456420,
+     "worker_seconds": 6739200,
+     "power_ons": 76,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 3600,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1452240,
+     "worker_seconds": 6739200,
+     "power_ons": 80,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 3600,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1452020,
+     "worker_seconds": 6739200,
+     "power_ons": 76,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.2,
+     "window": 3600,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1451830,
+     "worker_seconds": 6739200,
+     "power_ons": 75,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 600,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1468490,
+     "worker_seconds": 6739200,
+     "power_ons": 817,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 600,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1467730,
+     "worker_seconds": 6739200,
+     "power_ons": 745,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 600,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1459260,
+     "worker_seconds": 6739200,
+     "power_ons": 650,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 600,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1444230,
+     "worker_seconds": 6739200,
+     "power_ons": 745,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 600,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1442130,
+     "worker_seconds": 6739200,
+     "power_ons": 681,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 600,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1423360,
+     "worker_seconds": 6739200,
+     "power_ons": 563,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 600,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1398290,
+     "worker_seconds": 6739200,
+     "power_ons": 681,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 600,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1388820,
+     "worker_seconds": 6739200,
+     "power_ons": 564,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 600,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1357840,
+     "worker_seconds": 6739200,
+     "power_ons": 464,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 1800,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1013060,
+     "worker_seconds": 6739200,
+     "power_ons": 417,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 1800,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1012900,
+     "worker_seconds": 6739200,
+     "power_ons": 401,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 1800,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 1012110,
+     "worker_seconds": 6739200,
+     "power_ons": 392,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 1800,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 999940,
+     "worker_seconds": 6739200,
+     "power_ons": 401,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 1800,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 999790,
+     "worker_seconds": 6739200,
+     "power_ons": 396,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 1800,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 992290,
+     "worker_seconds": 6739200,
+     "power_ons": 357,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 1800,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 973110,
+     "worker_seconds": 6739200,
+     "power_ons": 396,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 1800,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 969230,
+     "worker_seconds": 6739200,
+     "power_ons": 360,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 1800,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 961180,
+     "worker_seconds": 6739200,
+     "power_ons": 332,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 3600,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 645560,
+     "worker_seconds": 6739200,
+     "power_ons": 88,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 3600,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 645470,
+     "worker_seconds": 6739200,
+     "power_ons": 79,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 3600,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 645210,
+     "worker_seconds": 6739200,
+     "power_ons": 77,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 3600,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 643190,
+     "worker_seconds": 6739200,
+     "power_ons": 79,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 3600,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 643190,
+     "worker_seconds": 6739200,
+     "power_ons": 79,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 3600,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 643010,
+     "worker_seconds": 6739200,
+     "power_ons": 77,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 3600,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 638590,
+     "worker_seconds": 6739200,
+     "power_ons": 79,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 3600,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 638570,
+     "worker_seconds": 6739200,
+     "power_ons": 77,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.4,
+     "window": 3600,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 638570,
+     "worker_seconds": 6739200,
+     "power_ons": 77,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 600,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 924140,
+     "worker_seconds": 6739200,
+     "power_ons": 821,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 600,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 923430,
+     "worker_seconds": 6739200,
+     "power_ons": 750,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 600,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 913810,
+     "worker_seconds": 6739200,
+     "power_ons": 644,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 600,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 899430,
+     "worker_seconds": 6739200,
+     "power_ons": 750,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 600,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 897000,
+     "worker_seconds": 6739200,
+     "power_ons": 679,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 600,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 876420,
+     "worker_seconds": 6739200,
+     "power_ons": 550,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 600,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 852840,
+     "worker_seconds": 6739200,
+     "power_ons": 679,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 600,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 842660,
+     "worker_seconds": 6739200,
+     "power_ons": 552,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 600,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 809380,
+     "worker_seconds": 6739200,
+     "power_ons": 442,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 1800,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 485680,
+     "worker_seconds": 6739200,
+     "power_ons": 378,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 1800,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 485530,
+     "worker_seconds": 6739200,
+     "power_ons": 363,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 1800,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 485080,
+     "worker_seconds": 6739200,
+     "power_ons": 358,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 1800,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 473310,
+     "worker_seconds": 6739200,
+     "power_ons": 363,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 1800,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 473220,
+     "worker_seconds": 6739200,
+     "power_ons": 360,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 1800,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 465210,
+     "worker_seconds": 6739200,
+     "power_ons": 320,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 1800,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 448060,
+     "worker_seconds": 6739200,
+     "power_ons": 360,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 1800,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 443970,
+     "worker_seconds": 6739200,
+     "power_ons": 324,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 1800,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 434710,
+     "worker_seconds": 6739200,
+     "power_ons": 291,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 3600,
+     "lead": 1,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 157090,
+     "worker_seconds": 6739200,
+     "power_ons": 51,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 3600,
+     "lead": 1,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 157030,
+     "worker_seconds": 6739200,
+     "power_ons": 45,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 3600,
+     "lead": 1,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 156890,
+     "worker_seconds": 6739200,
+     "power_ons": 43,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 3600,
+     "lead": 2,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 155690,
+     "worker_seconds": 6739200,
+     "power_ons": 45,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 3600,
+     "lead": 2,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 155630,
+     "worker_seconds": 6739200,
+     "power_ons": 43,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 3600,
+     "lead": 2,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 155120,
+     "worker_seconds": 6739200,
+     "power_ons": 40,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 3600,
+     "lead": 4,
+     "hold": 1
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 153070,
+     "worker_seconds": 6739200,
+     "power_ons": 43,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 3600,
+     "lead": 4,
+     "hold": 2
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 152800,
+     "worker_seconds": 6739200,
+     "power_ons": 40,
+     "boot_max": 40.0
+    }
+   },
+   {
+    "setting": {
+     "margin": 1.6,
+     "window": 3600,
+     "lead": 4,
+     "hold": 4
+    },
+    "metrics": {
+     "wakes": 11368,
+     "waited": 0,
+     "wait_total": 0,
+     "wait_max": 0,
+     "over_budget": 0,
+     "unfinished": 0,
+     "off_seconds": 152610,
+     "worker_seconds": 6739200,
+     "power_ons": 39,
+     "boot_max": 40.0
+    }
+   }
+  ]
+ }
+}

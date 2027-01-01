@@ -1,0 +1,11 @@
+result,licensee,cpu,sockets,overall_ssj_ops_per_watt,ssj_ops_100,w_100,w_idle,url
+power_ssj2008-20210221-01065,Hewlett Packard Enterprise,AMD EPYC 7763,1,18260,6319281,272,58.0,https://www.spec.org/power_ssj2008/results/res2021q1/power_ssj2008-20210221-01065.html
+power_ssj2008-20210221-01063,Hewlett Packard Enterprise,AMD EPYC 7763,2,18329,12550024,546,120,https://www.spec.org/power_ssj2008/results/res2021q1/power_ssj2008-20210221-01063.html
+power_ssj2008-20221020-01187,Hewlett Packard Enterprise,AMD EPYC 9654P,1,25537,11804168,373,72.2,https://www.spec.org/power_ssj2008/results/res2022q4/power_ssj2008-20221020-01187.html
+power_ssj2008-20221020-01185,Hewlett Packard Enterprise,AMD EPYC 9654,2,26228,23277226,720,125,https://www.spec.org/power_ssj2008/results/res2022q4/power_ssj2008-20221020-01185.html
+power_ssj2008-20240923-01454,Lenovo Global Technology,AMD EPYC 9655,1,33183,16013455,380,71.9,https://www.spec.org/power_ssj2008/results/res2024q4/power_ssj2008-20240923-01454.html
+power_ssj2008-20210407-01092,Fujitsu,Intel Xeon Platinum 8380,2,11533,7573884,580,131,https://www.spec.org/power_ssj2008/results/res2021q2/power_ssj2008-20210407-01092.html
+power_ssj2008-20230314-01233,Hewlett Packard Enterprise,Intel Xeon Gold 6454S,1,8832,3801129,331,111,https://www.spec.org/power_ssj2008/results/res2023q2/power_ssj2008-20230314-01233.html
+power_ssj2008-20221202-01197,Hewlett Packard Enterprise,Intel Xeon Platinum 8480+,2,13061,11483604,704,208,https://www.spec.org/power_ssj2008/results/res2023q1/power_ssj2008-20221202-01197.html
+power_ssj2008-20250207-01485,Hewlett Packard Enterprise,Intel Xeon 6787P,1,20454,11443968,491,123,https://www.spec.org/power_ssj2008/results/res2025q1/power_ssj2008-20250207-01485.html
+power_ssj2008-20250207-01481,Hewlett Packard Enterprise,Intel Xeon 6787P,2,22312,22184000,891,227,https://www.spec.org/power_ssj2008/results/res2025q1/power_ssj2008-20250207-01481.html

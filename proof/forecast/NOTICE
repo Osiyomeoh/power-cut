@@ -1,0 +1,21 @@
+slice.csv is derived from the Azure Functions trace 2019 in the Azure Public Dataset
+(https://github.com/Azure/AzurePublicDataset, AzureFunctionsDataset2019.md at commit
+77ed9f007086c68a9780a2091a1259523fef508d), made available by Microsoft under the Creative Commons Attribution 4.0
+International licence (https://creativecommons.org/licenses/by/4.0/; the dataset's LICENSE file). The dataset's
+authors ask that it be cited as:
+
+  Mohammad Shahrad, Rodrigo Fonseca, Inigo Goiri, Gohar Chaudhry, Paul Batum, Jason Cooke, Eduardo Laureano,
+  Colby Tresness, Mark Russinovich, Ricardo Bianchini. "Serverless in the Wild: Characterizing and Optimizing the
+  Serverless Workload at a Large Cloud Provider", in Proceedings of the 2020 USENIX Annual Technical Conference
+  (USENIX ATC 20). USENIX Association, Boston, MA, July 2020.
+
+Changes made (demand.py): only the invocations_per_function_md.anon.d01-d14.csv files are used; 48 apps are kept,
+chosen from days 1 to 7 as PROTOCOL.md sets out; each kept app's invocations are summed over its functions per minute;
+the owner, function and trigger columns are dropped. The data is given as is, with no warranty, as the licence says.
+slice.csv stays under CC BY 4.0. The code in this folder is under this repository's MIT licence.
+
+spec-results.csv lists ten SPECpower_ssj(R)2008 results as published at www.spec.org, retrieved 1 January 2027: each
+result's number, licensee, overall ssj_ops/watt (the benchmark's metric), ssj_ops and watts at 100% load, watts at
+active idle, and its page. SPEC(R), SPECpower(R) and SPECpower_ssj(R) are registered trademarks of the Standard
+Performance Evaluation Corporation (www.spec.org/power_ssj2008/). energy.py's kWh are this project's model built
+from those published figures. They are not SPEC metrics, and SPEC has not reviewed or endorsed them.
