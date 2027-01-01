@@ -79,7 +79,9 @@ jobs:
           echo "RUSTUP_TOOLCHAIN=$RUST_TOOLCHAIN" >> "$GITHUB_ENV"
           rustup run "$RUST_TOOLCHAIN" rustc -vV
 
-      # The new tests, and every test in the suites they sit in, in the release profile the programs are built in.
+      # The new tests, and every test in the suites they sit in, in the debug profile virtax tests in (its check
+      # script runs cargo test --workspace): the tests sign with a development licence key that only a debug build
+      # has (control/license/src/keys.rs).
       - name: Tests
         if: inputs.patched
         working-directory: ${{ env.SRC }}
@@ -89,7 +91,7 @@ jobs:
                    "-p virtax --test requests" "-p virtax-cli --test machine"; do
             echo "=== cargo test $t" | tee -a "$OUT/build/tests.log"
             # shellcheck disable=SC2086
-            cargo test --release --locked $t 2>&1 | tee -a "$OUT/build/tests.log"
+            cargo test --locked $t 2>&1 | tee -a "$OUT/build/tests.log"
           done
 
       - name: Build
@@ -122,7 +124,7 @@ jobs:
             echo "- vx sha256: $(sha256sum "$B/vx" | awk '{print $1}')"
             echo "- vx version: $("$B/vx" version)"
             echo
-            echo "Tests (cargo test --release --locked):"
+            echo "Tests (cargo test --locked, debug profile):"
             echo
             echo '```'
             grep -E '^(=== cargo test|test result:)' "$OUT/build/tests.log"
