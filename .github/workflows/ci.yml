@@ -37,7 +37,7 @@ jobs:
       - name: Python
         run: |
           python3 -m py_compile proof/drain/*.py proof/quiet/*.py proof/forecast/*.py
-          (cd proof/quiet && python3 -m unittest test_controller test_round_summary)
+          (cd proof/quiet && python3 -m unittest test_controller test_round_summary test_left_flows test_far_end)
           cd proof/forecast && python3 -m unittest test_forecast test_energy
 
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0

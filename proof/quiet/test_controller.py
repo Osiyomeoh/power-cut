@@ -2,7 +2,9 @@
 
 The cluster is a fake that keeps the state vx would report (members and machines) and changes it the way the
 calls the controller makes would: exclude, drain (drained once nothing is left on the worker), move, hibernate,
-power off (the worker goes dead), power on (alive after a boot time). Every check is on what the controller did
+power off (the worker goes dead), power on (alive after a boot time). A machine marked as calling out has a
+connection open through its worker's card; a move carries it, so the new worker sends it back through the old one
+for carry_life seconds, and powering the old one off before then cuts it (virtax's VIRTAX_LEFT). Every check is on what the controller did
 to that fake, never on its own account of what it did.
 """
 
@@ -47,6 +49,11 @@ class Fake:
         self.drain_delay = 0
         self.draining_since = {}
         self.pending = set()        # machines a waiting wake has named
+        self.calling = set()        # machines with a connection open to the outside
+        self.carry_life = 150       # how long a carried connection lasts after the move (its end + virtax's 120 s)
+        self.flows = []             # carried: {"machine", "on" (the new worker), "worker" (the old), "until"}
+        self.cut = []               # carried connections a power-off cut: (t, flow)
+        self.unreadable = False     # carried() can't read the workers
         self.given()
 
     def given(self):
@@ -84,6 +91,8 @@ class Fake:
                     w["health"] != "alive":
                 raise c.Refused(f"no room on {to}")
             self.moves.append((self.t, args[0], x["on"], to))
+            if args[0] in self.calling:
+                self.flows.append({"machine": args[0], "on": to, "worker": x["on"], "until": self.t + self.carry_life})
             x["on"] = to
         elif verb == "wake":
             x = self.machines[args[0]]
@@ -112,6 +121,13 @@ class Fake:
         self.calls.append((self.t, "power-off", name))
         self.powered[name] = False
         self.members[name]["health"] = "dead"
+        for f in self.live_flows():
+            if name in (f["worker"], f["on"]):
+                self.cut.append((self.t, f))
+        self.flows = [f for f in self.live_flows() if name not in (f["worker"], f["on"])]
+
+    def live_flows(self):
+        return [f for f in self.flows if f["until"] > self.t]
 
     def on(self, name):
         self.calls.append((self.t, "power-on", name))
@@ -155,6 +171,11 @@ class Driven:
 
     def ready(self, worker):
         return self.fake.powered[worker] and worker not in self.fake.booting
+
+    def carried(self, worker, others):
+        if self.fake.unreadable:
+            raise c.Refused("ssh: connect to host: Connection timed out")
+        return [dict(f) for f in self.fake.live_flows() if f["worker"] == worker and f["on"] in others]
 
     def is_idle(self, machine_id):
         return self.fake.machines[machine_id].get("idle", False)
@@ -409,6 +430,78 @@ class Abort(unittest.TestCase):
         self.assertTrue(fake.powered["w1"], fake.calls)
         w1 = fake.members["w1"]
         self.assertEqual((w1["membership"], w1["placement"]), ("serving", "included"))
+
+
+class Carried(unittest.TestCase):
+    """A drain waits for machines, not for the connections virtax carries back through the worker they left."""
+
+    def setUp(self):
+        self.fake = Fake([("w0", 8, 4 * GIB), ("w1", 8, 4 * GIB)],
+                         [("a", "w0", 1, 256 * MIB, "running"), ("b", "w1", 1, 256 * MIB, "running")])
+        self.fake.calling = {"a", "b"}
+
+    def events(self, ctl, name):
+        return [e for e in ctl.events if e["event"] == name]
+
+    def emptied(self, **kw):
+        ctl = c.Controller(Driven(self.fake), config(**kw))
+        run(ctl, self.fake, 1800)
+        moves = [m for m in self.fake.moves if m[1] == "a"]
+        self.assertEqual([m[2:] for m in moves], [("w0", "w1")], self.fake.calls)
+        first = self.events(ctl, "carried")[0]
+        self.assertEqual((first["worker"], first["count"], first["asked"]), ("w0", "1", ["w1"]))
+        off = self.events(ctl, "power-off")
+        self.assertEqual([e["worker"] for e in off], ["w0"])
+        return ctl, moves[0][0], first["t"], off[0]
+
+    def test_a_drained_worker_is_held_on_until_no_other_worker_carries_its_connections(self):
+        ctl, moved, drained, off = self.emptied(carry_wait=600)
+        self.assertEqual(self.fake.cut, [])
+        self.assertGreaterEqual(off["t"], moved + self.fake.carry_life)
+        self.assertLess(off["t"], moved + self.fake.carry_life + 20)
+        self.assertEqual(off["cut"], 0)
+        self.assertEqual([e["count"] for e in self.events(ctl, "carried")], ["1", "0"])
+
+    def test_at_carry_wait_it_is_powered_off_anyway_and_the_connections_it_cuts_are_noted(self):
+        self.fake.carry_life = 10 ** 6
+        ctl, _, drained, off = self.emptied(carry_wait=120)
+        self.assertEqual(off["t"], drained + 120)
+        self.assertEqual((off["cut"], off["waited"]), (1, 120))
+        self.assertEqual(off["flows"][0]["machine"], "a")
+        self.assertEqual([(t, f["machine"]) for t, f in self.fake.cut], [(off["t"], "a")])
+
+    def test_with_carry_wait_0_it_powers_off_as_soon_as_the_drain_allows_and_notes_the_cut(self):
+        ctl, _, drained, off = self.emptied(carry_wait=0)
+        self.assertEqual((off["t"], off["cut"]), (drained, 1))
+        self.assertEqual(len(self.fake.cut), 1)
+
+    def test_connections_that_cannot_be_read_hold_the_worker_until_carry_wait_and_are_noted_unknown(self):
+        self.fake.unreadable = True
+        ctl = c.Controller(Driven(self.fake), config(carry_wait=300))
+        run(ctl, self.fake, 1800)
+        first = self.events(ctl, "carried")[0]
+        self.assertEqual(first["count"], "unknown")
+        self.assertIn("timed out", first["detail"])
+        off = self.events(ctl, "power-off")[0]
+        self.assertEqual((off["t"], off["cut"]), (first["t"] + 300, "unknown"))
+
+    def test_a_worker_held_for_its_connections_is_brought_back_when_the_load_rises(self):
+        fake = Fake([("w0", 4, 4 * GIB), ("w1", 4, 4 * GIB)],
+                    [("c", "w0", 1, 512 * MIB, "running"), ("a", "w1", 1, 256 * MIB, "running"),
+                     ("d", None, 2, 256 * MIB, "hibernated")])
+        fake.calling, fake.carry_life = {"a"}, 10 ** 6
+        ctl = c.Controller(Driven(fake), config(carry_wait=10 ** 6))
+        while fake.members["w1"]["membership"] != "drained" and fake.t < 1000:
+            run(ctl, fake, 10)
+        run(ctl, fake, 60)
+        self.assertTrue(fake.powered["w1"])
+        self.assertEqual(self.events(ctl, "carried")[-1]["count"], "1")
+        fake.run("wake", "d", "w0")     # 4 CPUs x 1.2 is more than w0's 3.2
+        run(ctl, fake, 60)
+        self.assertTrue(fake.powered["w1"], fake.calls)
+        w1 = fake.members["w1"]
+        self.assertEqual((w1["membership"], w1["placement"]), ("serving", "included"))
+        self.assertEqual(fake.cut, [])
 
 
 class WakePlace(unittest.TestCase):

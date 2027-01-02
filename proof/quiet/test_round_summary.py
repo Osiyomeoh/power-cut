@@ -112,6 +112,60 @@ def good():
     return rs.Round(meta, ev, wakes, snaps, before, after)
 
 
+# -------------------------------------------------------------------- calling machines and the far end
+CARDS = {W0: "10.10.0.20", W1: "10.10.0.21"}
+
+
+def conn(k, name, slot, n, peer, opened, last, end, closed=None):
+    return {"t": T0 + (closed if closed is not None else last + 0.2), "event": "close", "conn": k, "peer": CARDS[peer],
+            "peer_port": 40000 + k, "machine": name, "slot": str(slot), "n": str(n), "opened": T0 + opened,
+            "beats": int(last - opened), "gap": 1.0, "last": T0 + last,
+            "closed": T0 + (closed if closed is not None else last + 0.2), "end": end}
+
+
+def calling(arm="ahead"):
+    """good() with b0 and b1 calling the far end. b0 moves off worker-0 at +90 and the cluster shows it on worker-1
+    at +100; its connections 1.1 and 0.2, opened through worker-0 before that, end in bye at +110 and +111, and the
+    controller reads 2 then 0 carried on worker-1 before it powers worker-0 off at +120. Its later connections, and
+    all of b1's, leave through worker-1."""
+    rnd = good()
+    rnd.meta.update(arm=arm, calling=["b0", "b1"], cards=dict(CARDS),
+                    far={"address": "198.18.0.1", "port": 7070, "hold": 60, "silent": 30})
+    rnd.meta["controller"]["carry_wait"] = 0 if arm == "drain-only" else 600
+    moved = copy.deepcopy(snap(rnd, 80))
+    moved["t"] = T0 + 100
+    listed(moved, "b0")["on"] = W1
+    rnd.snapshots = sorted(rnd.snapshots + [moved], key=lambda x: x["t"])
+    for e in rnd.events:
+        if e["event"] == "power-off":
+            e.update(cut=0, waited=30)
+    for t, count in ((100, "2"), (120, "0")):
+        row = {"t": T0 + t, "event": "carried", "worker": W0, "count": count, "waited": t - 90}
+        rnd.events.insert(next(i for i, e in enumerate(rnd.events) if e["t"] >= T0 + t), row)
+    closes = [conn(1, "b0", 0, 1, W0, 20, 79, "bye"), conn(2, "b0", 1, 1, W0, 50, 110, "bye"),
+              conn(3, "b0", 0, 2, W0, 81, 111, "bye"), conn(4, "b0", 0, 3, W1, 112, 1800, "open", 1805),
+              conn(5, "b0", 1, 2, W1, 111, 1800, "open", 1805), conn(6, "b1", 0, 1, W1, 10, 70, "bye"),
+              conn(7, "b1", 0, 2, W1, 71, 1800, "open", 1805), conn(8, "b1", 1, 1, W1, 40, 1800, "open", 1805)]
+    opens = [{"t": c["opened"], "event": "open", "conn": c["conn"], "peer": c["peer"], "peer_port": c["peer_port"]}
+             for c in closes]
+    rnd.far = ([{"t": T0 - 50, "event": "start", "listen": "198.18.0.1", "port": 7070, "silent": 30}] +
+               sorted(opens + closes, key=lambda r: r["t"]) + [{"t": T0 + 1806, "event": "stop"}])
+    return rnd
+
+
+def far(rnd, k):
+    return next(r for r in rnd.far if r.get("conn") == k and r["event"] == "close")
+
+
+def cut_at_power_off(rnd):
+    """b0's two carried connections still open when worker-0 is powered off at +120, heard last at +121 and then
+    silent, and the power-off noting cut 2: what a drain-only power-off does."""
+    for k, last in ((2, 121), (3, 121.5)):
+        far(rnd, k).update(end="silent", last=T0 + last, closed=T0 + last + 30, t=T0 + last + 30)
+    event(rnd, lambda e: e["event"] == "power-off").update(cut=2, waited=0)
+    return rnd
+
+
 def results(rnd):
     return {check: (result, detail) for check, result, detail in rs.checks(rnd)}
 
@@ -523,6 +577,113 @@ class Files(unittest.TestCase):
         rs.checks(a)
         self.assertEqual(a.events, b.events)
         self.assertEqual(a.snapshots, b.snapshots)
+
+
+class Connections(unittest.TestCase):
+    def test_a_round_with_no_far_end_gets_a_note_not_a_check(self):
+        self.assertEqual(results(good())["connections"][0], "note")
+
+    def test_connections_carried_and_closed_before_the_power_off_pass(self):
+        r = results(calling())
+        self.assertEqual(failed(calling()), [])
+        self.assertEqual(r["connections"][0], "pass")
+        for said in ("b0's 2 connections", "10.10.0.20", "on worker-1 (+100 s)", "read up to 2 carried",
+                     "9 s after the last of them ended", "all 8 connections", "4 still open"):
+            self.assertIn(said, r["connections"][1])
+
+    def test_a_carried_connection_still_open_at_the_power_off_fails(self):
+        rnd = calling()
+        far(rnd, 3).update(last=T0 + 124, closed=T0 + 124.2)
+        self.assertIn("still through it", results(rnd)["connections"][1])
+        self.assertIn("connections", failed(rnd))
+
+    def test_a_carried_connection_that_broke_fails(self):
+        rnd = calling()
+        far(rnd, 2)["end"] = "eof"
+        self.assertIn("connections", failed(rnd))
+        self.assertIn("b0 1.1 via 10.10.0.20 eof", results(rnd)["connections"][1])
+
+    def test_no_connection_carried_across_the_move_fails(self):
+        rnd = calling()
+        for k in (2, 3):
+            far(rnd, k).update(last=T0 + 95, closed=T0 + 95.2)    # both ended before the cluster showed it moved
+        self.assertIn("no connection was carried", results(rnd)["connections"][1])
+
+    def test_the_controller_not_reading_the_carried_connections_fails(self):
+        rnd = without(calling(), lambda e: e["event"] == "carried")
+        self.assertIn("never read a connection carried through worker-0", results(rnd)["connections"][1])
+
+    def test_a_power_off_that_noted_a_cut_fails(self):
+        rnd = calling()
+        event(rnd, lambda e: e["event"] == "power-off")["cut"] = 1
+        self.assertIn("noted cut 1", results(rnd)["connections"][1])
+
+    def test_a_connection_of_a_machine_that_never_moved_breaking_fails(self):
+        rnd = calling()
+        far(rnd, 6)["end"] = "reset"
+        self.assertIn("b1 0.1 via 10.10.0.21 reset", results(rnd)["connections"][1])
+
+    def test_a_connection_with_no_close_row_is_unknown_and_fails(self):
+        rnd = calling()
+        rnd.far.remove(far(rnd, 7))
+        self.assertIn("unknown", results(rnd)["connections"][1])
+        self.assertIn("connections", failed(rnd))
+
+    def test_no_far_end_record_fails(self):
+        rnd = calling()
+        rnd.far = []
+        self.assertIn("no far-end record", results(rnd)["connections"][1])
+
+    def test_the_summary_lists_the_carried_connections(self):
+        rnd = calling()
+        md = rs.markdown(rnd, rs.checks(rnd))
+        self.assertIn("| b0 | 1.1 | worker-0 (10.10.0.20) | +50 s | +100 s on worker-1 | +110 s | bye |", md)
+        self.assertIn("waits up to 600 s", md)
+        self.assertIn("power-off (30 s after its drain, cut 0)", md)
+
+    def test_the_summary_says_so_when_nothing_was_carried(self):
+        rnd = calling()
+        for k in (2, 3):
+            far(rnd, k).update(last=T0 + 95, closed=T0 + 95.2)
+        md = rs.markdown(rnd, rs.checks(rnd))
+        self.assertIn("No connection was carried", md)
+        self.assertNotIn("| machine | connection |", md)
+
+    def test_the_far_end_record_is_read_from_far_jsonl(self):
+        rnd = calling()
+        with tempfile.TemporaryDirectory() as d:
+            Files.write(None, rnd, d)
+            with open(os.path.join(d, "far.jsonl"), "w") as f:
+                for row in rnd.far:
+                    f.write(json.dumps(row) + "\n")
+            self.assertEqual(results(rs.load(d))["connections"][0], "pass")
+
+
+class Cut(unittest.TestCase):
+    def test_the_drain_only_arm_passes_when_its_power_off_cut_the_carried_connections(self):
+        rnd = cut_at_power_off(calling("drain-only"))
+        r = results(rnd)
+        self.assertEqual(failed(rnd), [])
+        self.assertNotIn("connections", r)
+        self.assertEqual(r["ahead"][0], "pass")
+        for said in ("as expected with carry_wait 0", "2 of b0's connections", "+121 s, +122 s", "silent",
+                     "noted cut 2", "the other 6 connections"):
+            self.assertIn(said, r["cut"][1])
+
+    def test_nothing_cut_fails_the_contrast(self):
+        rnd = calling("drain-only")
+        self.assertIn("nothing was cut", results(rnd)["cut"][1])
+        self.assertIn("cut", failed(rnd))
+
+    def test_a_cut_the_controller_did_not_note_fails(self):
+        rnd = cut_at_power_off(calling("drain-only"))
+        event(rnd, lambda e: e["event"] == "power-off")["cut"] = 0
+        self.assertIn("but the controller noted cut 0", results(rnd)["cut"][1])
+
+    def test_an_uncarried_connection_breaking_fails_the_contrast(self):
+        rnd = cut_at_power_off(calling("drain-only"))
+        far(rnd, 7)["end"] = "silent"
+        self.assertIn("did not cut broke: b1 0.2", results(rnd)["cut"][1])
 
 
 if __name__ == "__main__":

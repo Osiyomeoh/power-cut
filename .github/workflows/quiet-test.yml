@@ -5,7 +5,9 @@ name: quiet test
 # control program and vx in it (proof/quiet/release-mirror.sh), brings up a cluster from that
 # (proof/drain/cluster.sh) and checks wake --on live (proof/quiet/wake-on-check.sh). With a round named, it then
 # runs proof/quiet/live-round.sh on that cluster: the controller over two short days, as built (ahead) or with
-# --reactive. Each arm is its own run, on its own runner and cluster.
+# --reactive, or as built with --carry-wait 0 (drain-only: the contrast, powering a worker off as soon as virtax
+# calls it drained, with connections still carried through it). Each arm is its own run, on its own runner and
+# cluster.
 # With patched off it brings up stock 0.1.30 from the release bucket and checks nothing of the patch.
 # Started by hand only.
 on:
@@ -24,7 +26,7 @@ on:
       round:
         description: the quiet round to run after the wake --on check (needs patched)
         type: choice
-        options: [none, ahead, reactive]
+        options: [none, ahead, reactive, drain-only]
         default: none
 
 permissions:

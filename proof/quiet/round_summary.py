@@ -26,6 +26,16 @@ come from other processes on the same host.
   ahead         (wake-ahead) on each day after the first, a worker switched off since the last rise was back and
                 serving before the rise, and every wake had room at once
   reactive      (reactive) on some day after the first, a wake waited on a boot
+  connections   (ahead, reactive: the controller waits up to carry_wait for carried connections) a steady machine's
+                connection to the far end (far_end.py, outside the cluster) was carried: it went on leaving through
+                the old worker's card after the cluster showed its machine on the new worker; every connection through
+                a worker closed before that worker's power-off; the controller read the carried connections from the
+                new worker's map and cut none; and every connection ended in bye (or was open when the round ended)
+  cut           (drain-only: carry_wait 0, the power-off as virtax's drain alone allows it) the contrast: a carried
+                connection was open through the worker when it was powered off and went quiet then, the controller's
+                power-off noted the cut, and every connection that was not carried ended in bye or was open at the end
+
+The far end's record is far.jsonl. A round without one (before the far end was added) gets a note, not a check.
 """
 import json
 import sys
@@ -43,12 +53,16 @@ WAITED = 10      # a wake that waited this long waited on a boot
 INF = float("inf")
 
 
+BROKEN = ("eof", "reset", "silent", "wrong", "unknown")    # a connection's end other than bye, or open at the end
+
+
 class Round:
-    def __init__(self, meta, events, wakes, snapshots, before, after, ticks=None, unreadable=None):
+    def __init__(self, meta, events, wakes, snapshots, before, after, ticks=None, unreadable=None, far=None):
         self.meta, self.events, self.wakes, self.snapshots = meta, events, wakes, snapshots
         self.before, self.after = before, after
         self.ticks = ticks or []
         self.unreadable = unreadable or {}
+        self.far = far or []
 
 
 def jsonl(path, unreadable):
@@ -74,8 +88,9 @@ def load(d):
     ticks = [r for r in rows if r.get("event") == "tick"]
     wakes = jsonl(d / "wakes.jsonl", unreadable)
     snapshots = sorted(jsonl(d / "snapshots.jsonl", unreadable), key=lambda s: s["t"])
+    far = jsonl(d / "far.jsonl", unreadable)
     return Round(meta, events, wakes, snapshots, counter_lines(d / "before.tsv"), counter_lines(d / "after.tsv"),
-                 ticks, unreadable)
+                 ticks, unreadable, far)
 
 
 # -------------------------------------------------------------------- the snapshots
@@ -408,6 +423,143 @@ def check_reactive(rnd):
                                                                f"; none waited {WAITED} s or more"))
 
 
+# -------------------------------------------------------------------- the far end's connections
+def connections(rnd):
+    """Each connection the far end accepted: its close row, or, with no close row, its open row with end unknown."""
+    closes = {r["conn"]: r for r in rnd.far if r.get("event") == "close"}
+    out = []
+    for o in (r for r in rnd.far if r.get("event") == "open"):
+        out.append(closes.get(o["conn"]) or {**o, "opened": o["t"], "last": o["t"], "closed": None,
+                                               "machine": None, "end": "unknown"})
+    return out
+
+
+def seen_on(rnd, mid, w, after):
+    """The first snapshot from `after` on that shows the machine on w."""
+    return next((s for s in rnd.snapshots if s["t"] >= after and
+                 any(m.id == mid and m.on == w for m in read_machines(s.get("machines") or {}).values())), None)
+
+
+def carried(rnd):
+    """Each move of a calling machine off a worker, with the connections it kept leaving through that worker's card
+    after the cluster showed it on the new worker: {name, worker, to, t, seen, flows}."""
+    names = {v: k for k, v in rnd.meta["machines"].items()}
+    cards, conns, out = rnd.meta.get("cards", {}), connections(rnd), []
+    for i, e in acts(rnd, "move"):
+        mid, to = e["args"][0], e["args"][1]
+        name = names.get(mid)
+        emptying = first(rows(rnd, "empty", None, 0, i)[-1:])
+        if name not in rnd.meta.get("calling", []) or emptying is None:
+            continue
+        w = emptying[1]["worker"]
+        seen = seen_on(rnd, mid, to, e["t"])
+        flows = [] if seen is None else [c for c in conns if c.get("machine") == name and c.get("peer") == cards.get(w)
+                                         and c["opened"] < seen["t"] <= c["last"]]
+        out.append({"name": name, "worker": w, "to": to, "t": e["t"], "seen": seen and seen["t"], "flows": flows})
+    return out
+
+
+def through_at_off(rnd, w, t):
+    """The connections still leaving through w's card when it was powered off at t."""
+    card = rnd.meta.get("cards", {}).get(w)
+    return [c for c in connections(rnd) if c.get("peer") == card and c["opened"] <= t and
+            (c["closed"] is None or c["closed"] > t)]
+
+
+def conn_name(rnd, c):
+    return f"{c.get('machine') or 'conn ' + str(c['conn'])} {c.get('slot', '?')}.{c.get('n', '?')}"
+
+
+def far_start(rnd):
+    return next((r for r in rnd.far if r.get("event") == "start"), None)
+
+
+def broken_list(rnd, cs):
+    return ", ".join(f"{conn_name(rnd, c)} via {c.get('peer')} {c['end']} at {rel(rnd, c['last'])}" for c in cs[:6])
+
+
+def check_connections(rnd):
+    if far_start(rnd) is None:
+        return "fail", "no far-end record (far.jsonl has no start row)"
+    moves, conns, bad = carried(rnd), connections(rnd), []
+    kept = [c for m in moves for c in m["flows"]]
+    if not kept:
+        bad.append("no connection was carried: none of " + (", ".join(f"{m['name']}'s move off {m['worker']} at "
+                   f"{rel(rnd, m['t'])}" for m in moves) or "the calling machines' moves (there were none)") +
+                   " had a connection still leaving through the old worker after the cluster showed it moved")
+    said = []
+    for s in offs(rnd):
+        w, (_, off) = s["worker"], s["off"]
+        still = through_at_off(rnd, w, off["t"])
+        if still:
+            bad.append(f"{w} powered off at {rel(rnd, off['t'])} with {len(still)} connections still through it: "
+                       + broken_list(rnd, still))
+        if off.get("cut") not in (0, None):
+            bad.append(f"{w}'s power-off at {rel(rnd, off['t'])}: the controller noted cut {off.get('cut')}")
+    for m in moves:
+        if not m["flows"]:
+            continue
+        read = [e for _, e in rows(rnd, "carried", m["worker"]) if str(e.get("count", "")).isdigit()
+                and int(e["count"]) > 0 and e["t"] >= m["t"]]
+        nxt = first([s for s in offs(rnd) if s["worker"] == m["worker"] and s["off"][1]["t"] >= m["t"]])
+        if not read:
+            bad.append(f"the controller never read a connection carried through {m['worker']}, though the far end "
+                       f"shows {len(m['flows'])}")
+        ended = max(c["closed"] or INF for c in m["flows"])
+        when = (f"{m['worker']} powered off at {rel(rnd, nxt['off'][1]['t'])}, "
+                f"{nxt['off'][1]['t'] - ended:.0f} s after the last of them ended" if nxt else
+                f"{m['worker']} not powered off after")
+        most = max((int(e["count"]) for e in read), default=0)
+        said.append(f"{m['name']}'s {len(m['flows'])} connections open when it moved off {m['worker']} at "
+                    f"{rel(rnd, m['t'])} kept leaving through {rnd.meta['cards'][m['worker']]} after the cluster "
+                    f"showed it on {m['to']} ({rel(rnd, m['seen'])}), the longest gap {max(c['gap'] for c in m['flows']):.1f} s, "
+                    f"and ended " + ", ".join(f"{c['end']} at {rel(rnd, c['closed'])}" if c["closed"] else c["end"]
+                                             for c in m["flows"]) +
+                    f"; the controller read up to {most} carried on {m['to']}; {when}")
+    wrong = [c for c in conns if c["end"] in BROKEN]
+    if wrong:
+        bad.append(f"{len(wrong)} of {len(conns)} connections broke: " + broken_list(rnd, wrong))
+    if bad:
+        return "fail", " | ".join(bad)
+    ends = {e: sum(c["end"] == e for c in conns) for e in ("bye", "open")}
+    return "pass", " | ".join(said + [f"all {len(conns)} connections of {', '.join(rnd.meta['calling'])} ended in bye "
+                                      f"({ends['open']} still open when the round ended)"])
+
+
+def check_cut(rnd):
+    if far_start(rnd) is None:
+        return "fail", "no far-end record (far.jsonl has no start row)"
+    moves, conns, bad, said, cut = carried(rnd), connections(rnd), [], [], []
+    for m in moves:
+        nxt = first([s for s in offs(rnd) if s["worker"] == m["worker"] and s["off"][1]["t"] >= m["t"]])
+        if not m["flows"] or nxt is None:
+            continue
+        off = nxt["off"][1]
+        gone = [c for c in m["flows"] if c["end"] in BROKEN and c["opened"] <= off["t"] <= c["last"] + NEAR]
+        if not gone:
+            continue
+        cut += gone
+        noted = off.get("cut")
+        if not isinstance(noted, int) or noted < 1:
+            bad.append(f"{m['worker']}'s power-off at {rel(rnd, off['t'])} cut {len(gone)} connections, but the "
+                       f"controller noted cut {noted}")
+        said.append(f"{m['worker']} was powered off at {rel(rnd, off['t'])}, {off.get('waited', 0):.0f} s after its "
+                    f"drain, while {len(gone)} of {m['name']}'s connections still left through it; the far end heard "
+                    f"the last from them at " + ", ".join(rel(rnd, c["last"]) for c in gone) + " and then nothing ("
+                    + ", ".join(sorted({c["end"] for c in gone})) + f"); the controller's power-off noted cut {noted}")
+    if not cut:
+        bad.append("nothing was cut, so the contrast shows nothing: " + ("; ".join(
+            f"{m['name']} moved off {m['worker']} at {rel(rnd, m['t'])} with {len(m['flows'])} carried"
+            for m in moves) or "no calling machine moved"))
+    wrong = [c for c in conns if c["end"] in BROKEN and c not in cut]
+    if wrong:
+        bad.append(f"{len(wrong)} connections that the power-off did not cut broke: " + broken_list(rnd, wrong))
+    if bad:
+        return "fail", " | ".join(bad)
+    return "pass", ("as expected with carry_wait 0: " + " | ".join(said) +
+                    f" | the other {len(conns) - len(cut)} connections ended in bye or were open at the end")
+
+
 def note_off_time(rnd):
     end = rnd.meta["t0"] + rnd.meta["days"] * rnd.meta["day"]
     total = {}
@@ -433,10 +585,16 @@ def checks(rnd):
     out = [("switched-off", *check_switched_off(rnd)), ("off-seen", *check_off_seen(rnd)),
            ("switched-on", *check_switched_on(rnd)), ("kept-only", *check_kept_only(rnd)),
            ("wakes-done", *check_wakes_done(rnd)), ("memory", *check_memory(rnd)), ("boot", *check_boot(rnd))]
-    if rnd.meta["arm"] == "ahead":
+    if rnd.meta["arm"] in ("ahead", "drain-only"):
         out.append(("ahead", *check_ahead(rnd)))
     else:
         out.append(("reactive", *check_reactive(rnd)))
+    if "far" not in rnd.meta:
+        out.append(("connections", "note", "no far end in this round: it ran before the far end was added"))
+    elif rnd.meta["arm"] == "drain-only":
+        out.append(("cut", *check_cut(rnd)))
+    else:
+        out.append(("connections", *check_connections(rnd)))
     out += [("off-time", *note_off_time(rnd)), ("records", *note_records(rnd))]
     return [(c, r, d.replace("\t", " ").replace("\n", " ")) for c, r, d in out]
 
@@ -464,10 +622,30 @@ def markdown(rnd, results):
                        f"{'yes' if k.get('room') else 'no'} | {k['waited']:.1f} | {k['took']:.1f} |")
         else:
             out.append(f"| {k.get('day', 0) + 1} | {k.get('name')} | failed: {cell(k.get('error', ''))} | | | |")
+    if "far" in m:
+        wait = m.get("controller", {}).get("carry_wait")
+        out += ["", f"The steady machines {', '.join(m.get('calling', []))} each keep two connections open to a far "
+                f"end outside the cluster ({m['far']['address']}:{m['far']['port']}), each held {m['far']['hold']} s "
+                f"then closed with bye; the controller waits up to {wait} s after a drain for connections carried "
+                f"through the worker."]
+        kept = [(mv, c) for mv in carried(rnd) for c in mv["flows"]]
+        if kept:
+            out += ["", "Connections open when their machine moved:", "",
+                    "| machine | connection | left through | opened | machine seen moved | last heard | end |",
+                    "|---|---|---|---|---|---|---|"]
+        else:
+            out[-1] += (" No connection was carried: none open when its machine moved was heard again after the "
+                        "cluster showed the machine on its new worker.")
+        for mv, c in kept:
+            out.append(f"| {mv['name']} | {c.get('slot')}.{c.get('n')} | {mv['worker']} ({c['peer']}) | "
+                       f"{rel(rnd, c['opened'])} | {rel(rnd, mv['seen'])} on {mv['to']} | {rel(rnd, c['last'])} | "
+                       f"{c['end']} |")
     out += ["", "| t | worker | event |", "|---|---|---|"]
     for e in rnd.events:
         if e["event"] in ("empty", "power-off", "power-on", "up", "serving", "stopped", "refused", "taken-on"):
             extra = f" ({e['seconds']:.1f} s)" if "seconds" in e else ""
+            if e["event"] == "power-off" and "cut" in e:
+                extra = f" ({e.get('waited', 0):.0f} s after its drain, cut {e['cut']})"
             out.append(f"| {rel(rnd, e['t'])} | {e.get('worker', '')} | {e['event']}{extra} |")
     return "\n".join(out) + "\n"
 

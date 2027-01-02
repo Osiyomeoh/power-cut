@@ -16,7 +16,16 @@ switch. Every tick (Controller.tick) it:
      min_workers stay on. Emptying is: exclude; hibernate its idle machines; move each busy one, best fit, to
      another worker with room under the budget; drain. A refusal stops it (include again), and the worker then
      stays on min_on x L before it is tried again;
-  6. powers an emptying worker off only once the cluster calls it drained and no machine runs on it.
+  6. powers an emptying worker off only once the cluster calls it drained, no machine runs on it, and no other
+     worker still sends a moved machine's connections out through it, or carry_wait has passed since it drained.
+
+A drain waits for machines and disks, not for connections. When virtax moves a machine live, each connection the
+machine opened to the outside through the old worker's card is carried: the new worker sends that flow back
+through the old worker until the flow ends, or for up to the cluster's left_behind (3600 s unless set). A worker the
+cluster calls drained can still be carrying them, and powering it off cuts them. Before a power-off the controller
+reads virtax's own record of them, the VIRTAX_LEFT map on every other worker (left_flows.py), and holds while any
+entry there names this worker. At carry_wait it powers off anyway and notes the connections that cuts; carry_wait 0
+is the power-off as a drain alone allows it, with the same note.
 
 A worker's capacity is its CPUs x cpu_budget and its memory x memory_budget. Moves and wakes go best fit (the
 fullest worker that still has room), so load gathers on few workers and the rest empty out: virtax's own
@@ -187,6 +196,7 @@ class Config:
     min_on: float = 3           # a worker stays on min_on x L before it is emptied
     learn_boot: bool = True     # L is the longest boot measured, if longer than `boot`
     drain_timeout: float = 900  # an emptying worker not drained by then is brought back
+    carry_wait: float = 600     # the longest a drained worker is held on for the connections it still carries
 
 
 @dataclass
@@ -198,11 +208,14 @@ class Held:
     drain_sent: bool = False
     stop: bool = False          # emptying is being stopped; an include or undrain failed and is retried
     up: bool = False            # booting, and seen alive and up: noted once
+    drained_at: float = 0.0     # emptying: when it was first seen drained with nothing on it
+    carrying: str = ""          # emptying: the connections last read as carried for it ("unknown" if unread)
 
 
 class Controller:
     """The controller. ports: now(), nodes(), machines(), act(verb, *args), power_on(w), power_off(w),
-    ready(w) (the power driver says the worker is up), is_idle(machine id)."""
+    ready(w) (the power driver says the worker is up), carried(w, others) (the connections the workers named in
+    others still send out through w: a list, or Refused when they can't be read), is_idle(machine id)."""
 
     def __init__(self, ports, config, log=None):
         self.ports, self.config, self.log = ports, config, log
@@ -346,6 +359,12 @@ class Controller:
                 continue
             on_it = [m.id for m in self.machines.values() if m.on == n and m.holds_room]
             if w.membership == "drained" and not on_it:
+                if not h.drained_at:
+                    h.drained_at = self.now
+                flows = self.carried(n)
+                waited = self.now - h.drained_at
+                if (flows is None or flows) and waited < self.config.carry_wait:
+                    continue
                 try:
                     self.ports.power_off(n)
                 except Refused as e:
@@ -353,10 +372,28 @@ class Controller:
                     self.stop_emptying(n, "power off failed")
                     continue
                 self.held[n] = Held(OFF, self.now)
-                self.note("power-off", worker=n, membership=w.membership, machines=len(on_it))
+                self.note("power-off", worker=n, membership=w.membership, machines=len(on_it), waited=waited,
+                          cut="unknown" if flows is None else len(flows), flows=(flows or [])[:16])
             elif self.now - h.since > self.config.drain_timeout:
                 self.stop_emptying(n, f"not drained after {self.config.drain_timeout:.0f} s ({w.membership}, "
                                       f"{len(on_it)} machines)")
+
+    def carried(self, n):
+        """The connections the other workers on still send out through n, as virtax records them; None when any
+        of them can't be read. A change is noted."""
+        others = [k for k in sorted(self.workers) if k != n and self.workers[k].alive and
+                  self.held[k].state not in (OFF, BOOTING)]
+        h = self.held[n]
+        try:
+            flows = list(self.ports.carried(n, others))
+            seen, detail = str(len(flows)), None
+        except Refused as e:
+            flows, seen, detail = None, "unknown", str(e)
+        if seen != h.carrying:
+            h.carrying = seen
+            self.note("carried", worker=n, count=seen, waited=self.now - h.drained_at, asked=others,
+                      flows=(flows or [])[:16], **({"detail": detail} if detail else {}))
+        return flows
 
     def maybe_empty(self):
         if self.in_state(EMPTYING, BOOTING):
@@ -529,12 +566,15 @@ def run_quiet(argv, timeout):
 class Testbed:
     """The power of proof/drain/cluster.sh's workers: worker-N is a QEMU virtual server at NET.2N, started by
     WORK/worker-N/power-on.sh, with its pid in WORK/worker-N/qemu.pid. A real site needs a driver with the same
-    three calls for its own switch (a BMC, a PDU); none is built here."""
+    three calls for its own switch (a BMC, a PDU); none is built here. Carried connections are read over SSH, by
+    running left_flows.py as root on each worker asked."""
 
     def __init__(self, work, net):
         self.work, self.net = work, net
         self.starting = {}      # worker: its power-on.sh, while it runs
         self.starts = 0
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "left_flows.py"), "rb") as f:
+            self.left_flows = f.read()
 
     def index(self, w):
         head, _, n = w.rpartition("-")
@@ -551,9 +591,29 @@ class Testbed:
         except (OSError, ValueError):
             return False
 
+    def address(self, w):
+        """The worker's card address: what VIRTAX_LEFT names as the old worker."""
+        return f"{self.net}.2{self.index(w)}"
+
     def ssh(self, w, command, timeout):
-        return ["ssh", "-o", "BatchMode=yes", "-o", f"ConnectTimeout={timeout}",
-                f"ubuntu@{self.net}.2{self.index(w)}", command]
+        return ["ssh", "-o", "BatchMode=yes", "-o", f"ConnectTimeout={timeout}", f"ubuntu@{self.address(w)}",
+                command]
+
+    def carried(self, w, others):
+        address, flows = self.address(w), []
+        for k in others:
+            argv = self.ssh(k, f"sudo -n python3 -I - --worker {address}", 5)
+            try:
+                r = subprocess.run(argv, input=self.left_flows, capture_output=True, timeout=30)
+            except subprocess.TimeoutExpired:
+                raise Refused(f"reading {k}'s carried connections: no answer in 30 s")
+            if r.returncode:
+                raise Refused(f"reading {k}'s carried connections: {r.stderr.decode(errors='replace').strip()[:300]}")
+            try:
+                flows += [dict(f, on=k) for f in json.loads(r.stdout)["flows"]]
+            except (ValueError, KeyError, TypeError) as e:
+                raise Refused(f"reading {k}'s carried connections: {e}")
+        return flows
 
     def power_off(self, w):
         subprocess.run(self.ssh(w, "sudo systemctl poweroff", 5), capture_output=True, timeout=30)
@@ -592,8 +652,8 @@ class Testbed:
 
 
 class Live:
-    """vx for the cluster, a power driver for the switch, an idle list for the machines, and a directory where a
-    waiting wake leaves an empty file named by its machine's id."""
+    """vx for the cluster, a power driver for the switch (which also reads the carried connections), an idle list
+    for the machines, and a directory where a waiting wake leaves an empty file named by its machine's id."""
 
     def __init__(self, power, idle_file, vx="vx", pending_dir=None):
         self.power, self.idle_file, self.vx, self.pending_dir = power, idle_file, vx, pending_dir
@@ -618,6 +678,9 @@ class Live:
 
     def ready(self, w):
         return self.power.ready(w)
+
+    def carried(self, w, others):
+        return self.power.carried(w, others)
 
     def pending(self):
         if not self.pending_dir:
@@ -659,7 +722,7 @@ def main(argv=None):
     r = sub.add_parser("run", help="tick until stopped, or for --for seconds")
     for name, default in [("tick", 10), ("boot", 60), ("window", 1800), ("day", 86400), ("margin", 1.2),
                           ("cpu-budget", 0.8), ("memory-budget", 0.9), ("lead", 2), ("hold", 2), ("min-on", 3),
-                          ("drain-timeout", 900)]:
+                          ("drain-timeout", 900), ("carry-wait", 600)]:
         r.add_argument(f"--{name}", type=float, default=default)
     r.add_argument("--min-workers", type=int, default=1)
     r.add_argument("--reactive", action="store_true", help="lead 0 and no day-ago look")
@@ -697,7 +760,7 @@ def main(argv=None):
     cfg = Config(tick=a.tick, boot=a.boot, window=a.window, day=None if a.reactive else a.day, margin=a.margin,
                  cpu_budget=a.cpu_budget, memory_budget=a.memory_budget, min_workers=a.min_workers,
                  wake_on=not a.no_wake_on, lead=0 if a.reactive else a.lead, hold=a.hold, min_on=a.min_on,
-                 drain_timeout=a.drain_timeout)
+                 drain_timeout=a.drain_timeout, carry_wait=a.carry_wait)
     with open(a.log, "a") as log:
         ctl = Controller(Live(power, a.idle, a.vx, a.pending), cfg, log)
         if os.path.exists(a.state):
