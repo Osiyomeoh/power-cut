@@ -1,0 +1,83 @@
+{
+ "fitted_sha256": "51c4346737e16ac5231fd9f2e5d51499d371402eb2333463f680914f7f8a1653",
+ "tag": "eval-freeze",
+ "replayed": "days 7 to 14",
+ "counted": "days 8 to 14",
+ "workers": 13,
+ "boot": 30,
+ "arms": {
+  "always on": {
+   "setting": {},
+   "metrics": {
+    "wakes": 12810,
+    "waited": 0,
+    "wait_total": 0,
+    "wait_max": 0,
+    "over_budget": 0,
+    "unfinished": 0,
+    "off_seconds": 0,
+    "worker_seconds": 7862400,
+    "power_ons": 0,
+    "boot_max": null
+   }
+  },
+  "reactive": {
+   "setting": {
+    "margin": 1.0,
+    "window": 3600,
+    "hold": 1
+   },
+   "metrics": {
+    "wakes": 12810,
+    "waited": 50,
+    "wait_total": 2000,
+    "wait_max": 40,
+    "over_budget": 0,
+    "unfinished": 0,
+    "off_seconds": 2635740,
+    "worker_seconds": 7862400,
+    "power_ons": 42,
+    "boot_max": 40.0
+   }
+  },
+  "yesterday": {
+   "setting": {
+    "margin": 1.1,
+    "lead": 1,
+    "hold": 1
+   },
+   "metrics": {
+    "wakes": 12810,
+    "waited": 107,
+    "wait_total": 4280,
+    "wait_max": 40,
+    "over_budget": 0,
+    "unfinished": 0,
+    "off_seconds": 3556800,
+    "worker_seconds": 7862400,
+    "power_ons": 2436,
+    "boot_max": 40.0
+   }
+  },
+  "ahead": {
+   "setting": {
+    "margin": 1.0,
+    "window": 1800,
+    "lead": 1,
+    "hold": 1
+   },
+   "metrics": {
+    "wakes": 12810,
+    "waited": 190,
+    "wait_total": 7600,
+    "wait_max": 40,
+    "over_budget": 0,
+    "unfinished": 0,
+    "off_seconds": 2971850,
+    "worker_seconds": 7862400,
+    "power_ons": 362,
+    "boot_max": 40.0
+   }
+  }
+ }
+}
